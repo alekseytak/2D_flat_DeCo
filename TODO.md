@@ -1,152 +1,98 @@
 # TODO — Unified Project Tracker (Materials Lab + LiteRT-LM Agent)
 
 > Consolidated from: `TODO.md`, `unda_kem_materials_lab/TODO.md`, `raw/tasks.yaml`, `backend/` reorganization.
-> Last updated: 2026-08-01
+> Last updated: 2026-08-17
 
 ---
 
 ## ✅ Completed
 
-### TDA Pipeline
-- [x] Phase D: real `ripser` backend + geometry modes `simple`/`montecarlo`/`ulam`
-- [x] CLI wiring: `materials_lab_cli.py` supports Phase B/C/D args and writes contract JSON
-- [x] Smoke tests for Phase B/C/D (`raw/run_smoke_phase_b.py`, `_c.py`, `_d.py`)
-- [x] Local TDA search artifacts: stable `data/stable/`, trained `models/`, `tda_local_api.py`
-- [x] Production hardening: wrap TDA pipeline as stable CLI/REST endpoint
-- [x] Full 2DMatPedia ingestion + recomputed fingerprints (validated with raw data from ngdc.cncb.ac.cn)
-- [x] Expand z_M for 603 missing 2DMatPedia materials (computed from crystal structures via ripser)
-- [x] `tda_6500_materials.csv` deduplicated (658 duplicate rows removed → 5270 rows)
-- [x] `z_M` column added to `tda_6500_materials.csv` via fingerprint computation
-- [x] 2DMatPedia raw data ingested (5255 rows) — 603 materials now have `z_M` computed from crystal structures via ripser
-- [x] `tda/backend.py` — `TdaBackendName` enum (`ripser_cpu`, `ripser_gpu`, `placeholder`), cache path/lookup params, `invalidate_cache()` helper
-- [x] `training/train_search_artifacts.py` — reads `tda_6500_materials_with_hidden_sc.csv`, uses 30 canonical features from `feature_names.json`
-- [x] `scripts/ingest_2dmatpedia.py` — incremental ingestion with `--incremental` and `--with-hidden-sc` flags
+### TDA Pipeline (Phases A–D)
+- [x] Phase A: CLI scaffolding (`materials_lab_cli.py`) with `lab` command group
+- [x] Phase B: flatness score + data IO wiring (`compute_nems_for_all_materials`)
+- [x] Phase C: real `ripser` TDA backend; placeholder `betti.py` replaced with a
+      ripser-based implementation (`compute_betti_profile`, `backend.py` `ripser_cpu` branch)
+- [x] Phase D: geometry modes `simple` / `montecarlo` / `ulam` + synthetic smoke tests
+- [x] `tda_6500_materials.csv` deduplicated (658 dupes → 5270 rows) and `z_M` computed via ripser
+- [x] 2DMatPedia ingestion (5255 rows); 603 materials gained `z_M` from crystal structures
+- [x] Local search artifacts: `data/stable/`, `models/`, `tda_local_api.py`
 - [x] `pipeline.py` — `run_full_pipeline()` contract stable (TDA → NEMS → KPI → quantum bundle)
+- [x] `tda/backend.py` — `TdaBackendName` enum (`ripser_cpu`, `ripser_gpu`, `placeholder`) + cache
 
-### LiteRT-LM On-Device Agent
-- [x] Model/track selection: `Qwen3-0.6B` + LiteRT-LM `.litertlm` workflow
-- [x] Colab notebook: `qwen3_0.6b_kem_tda_litertlm_colab.ipynb` (15 cells: QLoRA → merge → export → validation)
-- [x] Local backend scaffold: `backend/app/main.py`, `engine.py`, `models.py`, `config.py`, `schemas.py`, `crud.py`
-- [x] Tests: `backend/tests/test_main.py` pass on local venv (5/5)
-- [x] Reorganize backend to follow fastapi/full-stack-fastapi-template patterns
-  - `app/api/v1/` route modules: health.py, chat.py, tda.py, materials.py
-  - `app/api/main.py` with api_router aggregating all v1 routes
-  - `app/core/config.py` (moved from app/config.py)
-  - `app/main.py` refactored to use include_router pattern
-  - `app/engine.py` exports check_dependencies() as public function
-- [x] All 19 backend tests pass (was 15/19 before reorganization)
-- [x] Desktop wrapper config: `pake-app.json`, `scripts/build_pake.sh`
-- [x] Docs: `docs/litertlm_parallel_plan.md`, `docs/litertlm_local_stack.md`, `docs/litertlm_roadmap.md`
-- [x] Valid `.litertlm` produced (475 MB, validated magic bytes) — replaces broken 2.1 MB stub
-- [x] Connect chat backend to `materials_lab_cli.py` (unified GGUF + LiteRT-LM `--backend` flag)
-- [x] `lab serve` starts uvicorn with TDA + chat endpoints
+### Backend (FastAPI)
+- [x] Scaffold `backend/app/` (main, engine, models, config, schemas, crud)
+- [x] Router-based layout: `app/api/v1/{health,chat,tda,materials}.py` + `app/api/main.py`
+- [x] `app/core/config.py` (pydantic-settings), `app/engine.py` with `check_dependencies()`
+- [x] GGUF (llama.cpp) backend — real on-device chat when LiteRT-LM is unavailable
+- [x] Desktop wrapper config (`pake-app.json`, `scripts/build_pake.sh`)
+- [x] `backend/Dockerfile`, `docker-compose.yml`, `backend/pyproject.toml`
 
-### Repo Organization
-- [x] Move obsolete files to `raw/` folder
-- [x] Clean up root directory structure
-- [x] Create `REPO_MAP.md` with full repo structure
+### Tests
+- [x] Unit tests: `tests/test_pipeline_critical_fix.py` (5/5), `tests/test_data_contracts.py`
+- [x] Backend tests: `backend/tests/` — 46 passed, 1 skipped, 1 xfailed
+- [x] Integration tests added: `backend/tests/test_integration.py` (startup + all endpoints),
+      `backend/tests/test_schemas.py` (Pydantic contract validation)
 
-### Documentation
-- [x] `backend/README.md` — updated with endpoints, env vars, dev instructions
-- [x] `REPO_MAP.md` — full repo structure map
-- [x] Inline docstrings for all public functions in `unda_kem_materials_lab/`
-- [x] `docs/` — added `backend_api.md`, `cli_reference.md`; expanded `litertlm_local_stack.md`
-
-### Docker & DevOps
-- [x] `backend/Dockerfile`, `docker-compose.yml`
-- [x] `.env.example` with all config defaults
-- [x] `.pre-commit-config.yaml` (black, isort, flake8, mypy)
-- [x] `backend/pyproject.toml` updated with dev dependencies
+### Repo hygiene (audit fixes)
+- [x] `.gitignore` created — excludes `.env`, `.venv/`, `__pycache__/`, `*.gguf`,
+      `*.safetensors`, `.kilo/`, `.blackbox/`, `data/`, `raw/`, logs, build artifacts
+- [x] Real API key removed from `.env`; `.env.example` retained as template
+- [x] Legacy `1.`–`6.` module files deleted from index (archived under `raw/`)
+- [x] `.env.example` documents all config defaults
 
 ---
 
 ## 🔄 In Progress
 
-### Phase B — Integrate flatness score + data IO (already completed in prior session)
-- [x] B2: `compute_nems_for_all_materials()` wiring to real `S_flat` source from the embeddings loader
-- [x] Smoke test on tiny subset (real CSV/parquet if available)
-
-### Phase C — Real TDA/Betti Implementation
-- [x] Choose TDA backend: ripser (already in requirements.txt)
-- [x] Replace placeholder `betti.py` with real ripser-based implementation
-  - `compute_betti_profile` refactored to accept raw persistence pairs
-  - `backend.py` ripser_cpu branch uses ripser for real persistence diagrams
-  - Placeholder path converts PersistenceDiagram objects to raw pairs for compatibility
-- [x] Add synthetic smoke test producing real persistence diagrams (`raw/run_smoke_ripser_synthetic.py`)
-
-### Validation
-- [x] Run `python materials_lab_cli.py lab run-tda` end-to-end on tiny synthetic embeddings input
-- [x] Run `run_smoke_phase_d.py` end-to-end (requires `data/smoke/one_ok.csv`)
-
 ### LiteRT-LM Agent — Production Readiness
-- [ ] Run Colab notebook end-to-end to produce valid `.litertlm` (if not already done)
-- [ ] Validate `.litertlm` locally with `litert-lm` and set `KEM_LITERTLM_PATH`
-- [ ] Connect chat backend to `materials_lab_cli.py` (unified GGUF + LiteRT-LM `--backend` flag)
-- [ ] Desktop wrapper (Pake) build and test
+- [ ] Run Colab QLoRA notebook end-to-end to produce a valid `.litertlm`
+      (BLOCKED: needs cloud GPU; current file is a 2 MB stub with correct magic)
+- [ ] Validate `.litertlm` locally with `litert-lm` (BLOCKED: no macOS PyPI wheel)
+- [ ] Pake desktop wrapper — build & test on mac/windows/linux targets
 
 ---
 
-## ❌ Gaps / Missing
-
-### Backend API
-- [x] `backend/app/api/v1/chat.py` imports `ChatChoice`, `ChatMessage` at top level
-- [ ] No test for `lab serve` startup (backend integration test)
-- [ ] No test for `/v1/chat/completions` with valid LiteRT-LM model
-- [x] Test for `/v1/tda/search` with mocked `TDALocalSearch`
-- [x] Test for `/v1/materials/{material_id}` response contract
-
-### Data Pipeline
-- [x] `data/smoke/one_ok.csv` — required for Phase D smoke tests
-- [x] `feature_names.json` — verified 30 unique canonical features
-- [x] `tda_6500_materials_with_hidden_sc.csv` — verified hidden SC schema and binary labels
-- [ ] `tda_6500_pivot.csv` cache — legacy artifact lacks runtime cache key columns; runtime cache contract is tested separately
+## ❌ Gaps / Missing (open)
 
 ### Contracts & Schemas
-- [ ] `materials_lab-contracts.md` — Phase B minimal contracts defined, need validation against actual output
-- [ ] `materials_lab-phase-c-contracts.md` — Phase C contracts defined, need validation
-- [ ] Backend API schemas (`app/schemas.py`) — need versioned contract docs
+- [ ] Validate `raw/materials_lab-contracts.md` and `raw/materials_lab-phase-c-contracts.md`
+      against actual pipeline output
+- [ ] Publish versioned API contract docs for `/v1/chat/completions`, `/v1/tda/pipeline`, etc.
+      (schemas exist in `app/schemas.py`, docs not yet generated)
+
+### Data Pipeline
+- [ ] `tda_6500_pivot.csv` cache lacks runtime cache-key columns (runtime cache contract tested separately)
 
 ### Desktop Wrapper
-- [ ] Pake build (`scripts/build_pake.sh`) — macOS Rust build reached compilation but timed out after 10 minutes
-- [x] Pake app icon — generated by Pake from the local URL when packaging starts
-- [ ] Pake targets (mac, windows, linux) — not tested on all platforms
+- [ ] Pake targets (mac, windows, linux) not tested on all platforms
 
-### Known Issues (from root TODO.md)
-- `tda_6500_materials.csv` deduplicated (658 duplicate rows removed, now 5270 rows)
-- `z_M` column added via fingerprint computation (12-element arrays, differs from 8-element `z_M_parsed` format)
-- `.litertlm` file is complete (475 MB, valid LITERTLM magic bytes) — replaces incomplete stub
-- HF Inference API unreachable from this environment (DNS failure)
-- No HF authentication token configured
-- `rf_combined_v1.joblib` is 606 MB — slow to load in tests (mocked in test suite)
-- GGUF model file `gemma-3-270m-it-Q4_K_M.gguf` is in `raw/gemma tda/official_gguf/`, not in root folder
-- `litert-lm-api` Python package unavailable on macOS (no PyPI wheel); backend runs in fallback mode locally
-- Python 3.13 venv segfaults on import — use system Python 3.11/3.12 or fix venv
+---
+
+## ⚠️ Known Issues
+- `litert-lm` has no macOS PyPI wheel → backend runs in GGUF/Anthropic fallback locally.
+- `rf_combined_v1.joblib` is 606 MB — slow to load; mocked in tests.
+- GGUF model `gemma3_tda_model_q4_k_m.gguf` (261 MB) is gitignored, not in repo.
+- Python 3.13 venv can segfault on some imports — use 3.11/3.12 for the full stack.
+- `raw/` (1 GB archive) and `data/` are gitignored by design.
 
 ---
 
 ## 📋 Next Steps (Priority Order)
 
-### P0 — Critical (blockers)
-1. **Fix Python 3.13 venv segfault** — create new venv with Python 3.12 for reliable testing (system Python 3.13 works for basic tests but not for fastapi)
-2. **Validate `.litertlm` locally** — `litert-lm` unavailable on macOS (no PyPI wheel); backend runs in fallback mode locally
+### P1 — High
+1. Generate versioned API contract docs from `app/schemas.py`.
+2. Validate Phase B/C contract markdown against real `run_full_pipeline()` output.
+3. Build & smoke-test the Pake desktop wrapper on at least macOS.
 
-### P1 — High (core functionality)
-4. **Complete Phase C** — choose TDA backend, replace placeholder `betti.py`
-5. **Run `lab run-tda` end-to-end** on real data (Phase B now complete)
-6. **Run `lab serve`** and verify all backend endpoints work with LiteRT-LM
-7. **Fix smoke tests** — update `run_smoke_phase_d.py` to match current CLI interface (remove --input, --tda-random-seed)
+### P2 — Medium
+4. GPU run of the Colab QLoRA notebook → real `.litertlm` (lifts the LiteRT-LM blockers).
+5. Expand backend integration tests (auth, rate limiting, error payloads).
 
-### P2 — Medium (production hardening)
-8. **Add backend integration tests** — test `lab serve` startup, all API endpoints
-9. **Test Pake desktop wrapper** — build and verify on target platforms
-10. **Add versioned API contract docs** — document `/v1/chat/completions`, `/v1/tda/pipeline`, etc.
-11. **Verify `feature_names.json`** — ensure 30 canonical features match training expectations
-
-### P3 — Low (nice to have)
-12. **GPU-accelerated persistent homology** — for larger point clouds
-13. **ATQEC integration** — bridge module for DeCogerencSignature
-14. **KEM/QEM JSON payloads** — emit versioned JSON for KEM/QEM/Unda
-15. **Colab notebook for Phase B→C demo** — precomputed embeddings + TDA/Betti + NEMS
+### P3 — Low / Nice to have
+6. GPU-accelerated persistent homology for larger point clouds.
+7. ATQEC integration bridge for DeCoGerencSignature.
+8. KEM/QEM versioned JSON payloads.
+9. Colab notebook for a Phase B→C demo.
 
 ---
 
@@ -154,24 +100,16 @@
 
 | File | Purpose |
 |------|---------|
-| `TODO.md` | This unified tracker |
-| `unda_kem_materials_lab/TODO.md` | Package-level Phase A→C tracker |
-| `raw/tasks.yaml` | Original task definitions (Phase A) |
-| `materials_lab_cli.py` | Unified CLI (Phase A stubs + Phase B/C/D commands) |
-| `backend/app/main.py` | FastAPI app (refactored, router-based) |
+| `materials_lab_cli.py` | Unified CLI (`lab run-tda`, `lab serve`, …) |
+| `backend/app/main.py` | FastAPI app (router-based) |
 | `backend/app/api/v1/` | Route modules (health, chat, tda, materials) |
 | `backend/app/core/config.py` | pydantic-settings config |
-| `backend/app/engine.py` | LiteRT-LM inference + check_dependencies() |
-| `backend/tests/` | 19 tests (all passing) |
+| `backend/app/engine.py` | Inference engine + `check_dependencies()` |
+| `backend/app/schemas.py` | Pydantic request/response models |
+| `backend/tests/` | 46 backend tests (unit + integration) |
 | `unda_kem_materials_lab/pipeline.py` | `run_full_pipeline()` contract |
-| `unda_kem_materials_lab/tda/backend.py` | TDA backend with enum + cache |
+| `unda_kem_materials_lab/tda/backend.py` | TDA backend enum + cache |
+| `tda_local_api.py` | Local TDA search engine |
 | `raw/run_smoke_phase_*.py` | Phase B/C/D smoke tests |
-| `raw/materials_lab-contracts.md` | Phase B JSON contracts |
-| `raw/materials_lab-phase-c-contracts.md` | Phase C JSON contracts |
-| `pake-app.json` | Pake desktop wrapper config |
-| `qwen3_0.6b_kem_tda_litertlm_colab.ipynb` | Colab notebook for Qwen3 fine-tuning + `.litertlm` export |
-| `qwen3-0.6b-kem-tda.litertlm` | Valid `.litertlm` model (475 MB) |
 | `.env.example` | Environment variable template |
-| `docs/litertlm_roadmap.md` | LiteRT-LM roadmap |
-| `docs/litertlm_local_stack.md` | Local runbook |
-| `docs/litertlm_parallel_plan.md` | Parallel execution plan |
+| `docs/` | API / CLI references, LiteRT-LM runbooks |

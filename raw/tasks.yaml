@@ -1,0 +1,106 @@
+version: 0.1
+project: "Unda KEM Materials Lab"
+description: >
+  Extend a fork of flat-band 2D materials framework with TDA/Betti analysis,
+  NEMS scoring, and KEM/Unda-compatible JSON outputs.
+
+tasks:
+
+  - id: update-dependencies
+    title: "Update and stabilize dependencies"
+    description: >
+      Bring the forked repo up to date with modern Python tooling.
+    steps:
+      - Detect Python version and current requirements.txt/pyproject.toml.
+      - Pin PyTorch, DGL/ALIGNN, NumPy, SciPy, scikit-learn to recent stable versions.
+      - Fix imports and API changes (e.g., networkx, torch, dgl) so that:
+        * training scripts run,
+        * inference pipeline for flatness score and embeddings runs.
+      - Add a minimal test:
+        * load a small 2DMatPedia/C2DB subset,
+        * compute flatness scores,
+        * save embeddings to `data/embeddings/`.
+
+  - id: extract-embeddings
+    title: "Standardize material embeddings and metadata"
+    description: >
+      Create a clean data layer for downstream TDA and NEMS.
+    steps:
+      - For each material M in the dataset(s), compute:
+        * structural embedding z_M (ALIGNN or equivalent),
+        * flatness score S_flat(M) (Stotal from Wang et al.).
+      - Store results in a single parquet/CSV:
+        * columns: material_id, source_db, S_flat, z_M (vector or separate dims), basic tags (kagome_flag, magnetic_flag, etc.).
+      - Ensure that embeddings are accessible via a simple Python API:
+        * `load_material_embeddings()` returning list/dict of objects.
+
+  - id: tda-betti-module
+    title: "Add TDA/Betti analysis module"
+    description: >
+      Implement persistent homology and Betti profiles over material embeddings and TPMS/geometry.
+    steps:
+      - Choose a TDA library (e.g., giotto-tda, ripser, gudhi).
+      - Implement functions:
+        * `compute_vr_complex(points, max_radius, max_dimension)` – Vietoris–Rips filtration.
+        * `compute_persistence_diagrams(points)` – returns persistence diagrams for k=0,1,2.
+        * `compute_betti_profile(diagrams)` – Betti numbers β_k(ε) as a function of ε.
+      - For material embeddings:
+        * Run UMAP (2D/3D) over z_M to obtain points P.
+        * Compute persistence diagrams and Betti profiles on P.
+        * Identify “holes” (stable β1 features) and sparse regions (candidate discovery zones).
+      - For geometry/TPMS (optional, based on provided meshes later):
+        * Provide placeholder APIs to run TDA on mesh/graph data.
+
+  - id: nems-score-module
+    title: "Implement NEMS (Neuro-Ethical Material Score)"
+    description: >
+      Combine flatness score, Betti/TDA features, and ATQEC/KEM metrics into an integrated score.
+    steps:
+      - Define functions:
+        * `S_flat(M)` – normalized flatness score (from existing model).
+        * `S_betti(M)` – topological suitability score from Betti profile and persistence.
+        * `S_T2(M)` – placeholder or lookup-based score for expected coherence time T2.
+        * `S_kem_decogerenc(M)` – score based on simulated DeCogerencSignature.
+      - Implement:
+        \[\mathrm{NEMS}(M) = w_1 S_{\text{flat}}(M) + w_2 S_{\text{betti}}(M) + w_3 S_{T_2}(M) + w_4 S_{\text{kem\_decogerenc}}(M)\]
+      - Provide API:
+        * `compute_nems_for_all_materials()` → table with scores.
+        * Functions to sort/filter materials by NEMS.
+
+  - id: atqec-integration
+    title: "Integrate ATQECMagicSystem for DeCogerencSignature"
+    description: >
+      Use existing ATQECMagicSystem to evaluate material-related signals and compute DeCogerencSignature.
+    steps:
+      - Create bridge module `unda_atqec_bridge.py` that:
+        * Imports `ATQECMagicSystem` from the existing ATQEC python file.
+        * Provides `simulate_signal_for_material(M)` – simple synthetic signal model influenced by material properties (placeholder now).
+        * Runs `process_signal(signal, domain="neuro")`.
+        * Maps `decogerenc_signature` to `S_kem_decogerenc(M)`.
+      - Ensure configuration paths handled gracefully or mocked.
+
+  - id: kem-qem-json-contracts
+    title: "Emit KEM/QEM-compatible JSON payloads"
+    description: >
+      Generate JSON objects describing materials and analysis for KEM/QEM/Unda.
+    steps:
+      - Implement schemas:
+        * `material-score.v0` JSON.
+        * `kem.spacetime-limit-profile.v0` if needed.
+        * `unda.material-lab-report.v0`.
+      - Provide functions:
+        * `export_material_scores_json(path)`
+        * `export_kem_temporal_payload(path)`
+
+  - id: cli-and-colab
+    title: "CLI and Colab demo"
+    description: >
+      Make it easy to run the pipeline locally and in Colab.
+    steps:
+      - Implement a small CLI (`materials_lab_cli.py`) with commands:
+        * `lab compute-embeddings`,
+        * `lab run-tda`,
+        * `lab compute-nems`,
+        * `lab export-json`.
+      - Prepare a Colab notebook showing precomputed embeddings + TDA/Betti + NEMS.
+

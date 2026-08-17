@@ -1,0 +1,3 @@
+Minkowski_metric_p=0.2
+Total#sample   Min_size   Min_samples   N_clusters   N_noise  Max_persistence  Avg_persistence Max_Lambda_in_bar  Max_cluster_size  Silhouette  CH_measure DB_measure DBCV s-dbw 
+1993   5   5   59   1367   0.8883985859619157   0.018509493981796937   3478.0649264554704   60   -0.1261636068089132   25.54015475202549   1.1128829786768715  0  unknown

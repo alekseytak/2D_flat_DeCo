@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KEM/TDA Chat</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 0 auto; padding: 1rem; background: #fafafa; }
+h1 { font-size: 1.4rem; margin-bottom: 0.5rem; color: #1a1a2e; }
+#chat { border: 1px solid #ddd; border-radius: 8px; height: 500px; overflow-y: auto; padding: 1rem; margin-bottom: 1rem; background: #fff; }
+.msg { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-radius: 8px; max-width: 85%; line-height: 1.5; }
+.user { background: #e3f2fd; margin-left: auto; text-align: right; border-bottom-right-radius: 2px; }
+.model { background: #f5f5f5; margin-right: auto; border-bottom-left-radius: 2px; }
+#form { display: flex; gap: 0.5rem; }
+#input { flex: 1; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.95rem; }
+button { padding: 0.5rem 1rem; background: #1a1a2e; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95rem; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+#status { font-size: 0.8rem; color: #888; margin-bottom: 0.5rem; }
+</style>
+</head>
+<body>
+<h1>KEM/TDA Chat</h1>
+<div id="status">Connecting...</div>
+<div id="chat"></div>
+<form id="form">
+<input id="input" placeholder="Задайте вопрос о материалах, TDA, KEM..." autocomplete="off" disabled>
+<button id="send" type="submit" disabled>Отправить</button>
+</form>
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const status = document.getElementById('status');
+const form = document.getElementById('form');
+
+function addMsg(role, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = (role === 'user' ? 'Вы: ' : 'Модель: ') + text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch('/health');
+    const data = await r.json();
+    status.textContent = 'Готово' + (data.litert_lm ? ' (LiteRT-LM)' : ' (fallback)');
+    input.disabled = false;
+    sendBtn.disabled = false;
+  } catch (e) {
+    status.textContent = 'Ошибка подключения к серверу';
+  }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  addMsg('user', text);
+  input.value = '';
+  input.disabled = true;
+  sendBtn.disabled = true;
+  status.textContent = 'Генерация...';
+  try {
+    const r = await fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({messages: [{role: 'user', content: text}]}),
+    });
+    const data = await r.json();
+    const reply = data.choices?.[0]?.message?.content || 'Нет ответа';
+    addMsg('model', reply);
+    status.textContent = 'Готово';
+  } catch (err) {
+    addMsg('model', 'Ошибка: ' + err.message);
+    status.textContent = 'Ошибка';
+  }
+  input.disabled = false;
+  sendBtn.disabled = false;
+  input.focus();
+});
+
+checkHealth();
+</script>
+</body>
+</html>

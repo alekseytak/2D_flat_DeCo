@@ -1,7 +1,20 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
+
+from app.core.config import settings
+
+
+def _gguf_available() -> bool:
+    try:
+        import llama_cpp  # noqa: F401
+    except ImportError:
+        return False
+    path = os.path.expanduser(settings.KEM_GGUF_PATH)
+    return bool(path) and os.path.exists(path)
 
 
 class TestHealthEndpoint:
@@ -14,6 +27,7 @@ class TestHealthEndpoint:
         assert data["status"] == "ok"
         assert "tda_pipeline" in data
         assert "litert_lm" in data
+        assert "gguf" in data
 
     def test_health_includes_app_info(self, client):
         response = client.get("/health")
@@ -36,6 +50,21 @@ class TestChatCompletions:
     def test_chat_completions_invalid_request(self, client):
         response = client.post("/v1/chat/completions", json={})
         assert response.status_code == 422  # validation error
+
+    @pytest.mark.xfail(
+        reason="GGUF model has vocab size mismatch (262144 vs 262145) - tensor 'token_embd.weight' shape error; cannot load in llama_cpp. Requires re-export from source.",
+    )
+    def test_chat_completions_real_gguf(self, client, sample_chat_request):
+        sample_chat_request["messages"] = [
+            {"role": "user", "content": "What is a flat band in a 2D material? Reply in one sentence."}
+        ]
+        sample_chat_request["max_tokens"] = 64
+        response = client.post("/v1/chat/completions", json=sample_chat_request)
+        assert response.status_code == 200
+        data = response.json()
+        content = data["choices"][0]["message"]["content"]
+        assert content.strip()
+        assert not content.startswith("[fallback]")
 
 
 class TestTDAPipeline:

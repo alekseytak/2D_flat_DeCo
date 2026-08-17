@@ -1,0 +1,85 @@
+[project]
+name = "tda-2d-api"
+version = "1.0.0"
+description = "TDA-based 2D Material Search & Classification API"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.109.0",
+    "uvicorn[standard]==0.27.0",
+    "pydantic==2.6.0",
+    "pydantic-settings==2.2.0",
+    "scikit-learn==1.4.0",
+    "pandas==2.2.0",
+    "numpy==1.26.0",
+    "joblib==1.4.0",
+    "scipy==1.13.0",
+    "redis==5.0.0",
+    "qdrant-client==1.9.0",
+    "prometheus-client==0.19.0",
+    "opentelemetry-api==1.22.0",
+    "opentelemetry-sdk==1.22.0",
+    "opentelemetry-exporter-otlp==1.22.0",
+    "opentelemetry-instrumentation-fastapi==0.42b0",
+    "structlog==24.1.0",
+    "python-json-logger==2.0.7",
+    "python-multipart==0.0.6",
+    "pyyaml==6.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.0.0",
+    "pytest-asyncio==0.23.0",
+    "pytest-cov==4.1.0",
+    "pytest-mock==3.12.0",
+    "hypothesis==6.98.0",
+    "locust==2.20.0",
+    "ruff==0.3.0",
+    "mypy==1.8.0",
+    "pre-commit==3.6.0",
+    "pip-audit==2.10.1",
+    "trufflehog==3.79.0",
+]
+test = [
+    "pytest==8.0.0",
+    "pytest-asyncio==0.23.0",
+    "pytest-cov==4.1.0",
+    "pytest-mock==3.12.0",
+    "hypothesis==6.98.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "I", "W", "UP", "B", "C4", "SIM", "T20"]
+ignore = ["S101", "TRY003"]
+src = ["tda_api", "tests"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short --strict-markers"
+
+[tool.coverage.run]
+source = ["tda_api"]
+omit = ["tests/*", "*/conftest.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]

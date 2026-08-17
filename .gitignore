@@ -1,0 +1,137 @@
+# --- Secrets & local env ---
+.env
+.env.local
+*.key
+*.pem
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+*.egg
+.installed.cfg
+MANIFEST
+
+# --- Virtual envs ---
+.venv/
+venv/
+env/
+backend/.venv/
+.venv_test/
+
+# --- Testing / coverage ---
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+
+# --- OS / editor ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- IDE tooling (Kilo / Blackbox) ---
+.kilo/
+.blackbox/
+.kilocode/
+.opencode/
+
+# --- Large binary model artifacts (do not track in git) ---
+*.gguf
+*.gguf.*
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.litertlm
+*.joblib
+*.pickle
+*.pkl
+*.h5
+*.keras
+*.tflite
+*.pb
+
+# --- Data / outputs (regenerated or too large for git) ---
+data/
+output/
+*.csv
+*.tsv
+*.parquet
+*.npy
+*.npz
+*.hdf5
+*.mat
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.webp
+*.mp4
+*.mov
+*.avi
+
+# --- Logs ---
+*.log
+build_*.log
+
+# --- Build artifacts ---
+dist/
+build/
+*.dmg
+*.app
+*.msi
+*.exe
+
+# --- Misc generated ---
+REPO_MAP.md
+handoff.md
+pake-app.json
+
+# --- Keep these ---
+!README.md
+!feature_names.json
+
+# --- Model directories (tokenizer weights, QLoRA adapters) ---
+gemma_3_model/
+gemma_3_edge_gallery/
+gemma-3-tda-qlora-adapters/
+models/
+training/
+
+# --- Local/hidden config & helper files (not for version control) ---
+.blackboxrules
+.coveragerc
+.run.sh
+*.blackboxrules
