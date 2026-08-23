@@ -23,8 +23,10 @@
 - **Environment Setup Guide**: `docs/ENV_SETUP.md` with Python 3.12 instructions, venv creation, test commands
 - **Dependency Matrix**: `docs/dependency_matrix.md` with platform constraints (ripser 3.13, litert-lm macOS)
 - **Pre-commit Config**: ruff (lint+format), mypy (manual), basic hygiene hooks
+- **CI/CD Pipeline**: GitHub Actions (`ci.yml`) with Python 3.12/3.13 matrix, lint, Docker build, dependabot
 - **Chronon TDA Research Module**: `experiments/chronon_tda/` with synthetic benchmarks, null models, permutation tests
 - **Fine-tune Readiness**: Dataset validation report, validator script, data contract (`docs/finetune_data_contract.md`)
+- **README Overhaul**: Badges, mermaid architecture/pipeline/routing diagrams, CLI reference table, research outputs table
 
 ### Changed
 - **API Schemas**: `nems`/`flatness_kpi` → `list[dict]\|null` (was `dict\|null` in docs)
@@ -48,13 +50,13 @@
 - **Added**: 12 NEMS normalization tests (stability, boundaries, NaN/None/inf, reproducibility)
 - **Added**: 5 pipeline critical fix tests (single material, global mode, precomputed, unknown ID, CLI)
 - **Added**: 22 chronon_tda tests (signals, embedding, persistence, statistics)
-- **All**: 152 tests pass (87 backend + 43 root + 22 chronon_tda)
+- **All**: 151 tests pass (86 backend + 43 root + 22 chronon_tda)
 
 ### Known Limitations
 - Python 3.13 + `ripser` = segfault (use Python 3.12 for TDA compute)
 - `litert-lm` no macOS wheel (auto-fallback to GGUF/Anthropic)
-- Fine-tune dataset: 123 examples, 13 duplicates, marginal for production
-- No CI/CD pipeline yet
+- Fine-tune dataset: 110 examples, deduplicated (was 123 with 13 duplicates)
+- Python 3.12 venv requires sudo locally; CI uses 3.12 (`docs/ENV_SETUP.md`)
 
 ---
 
