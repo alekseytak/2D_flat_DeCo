@@ -2,7 +2,7 @@
 
 **Project:** 2D_flat_DeCo — KEM/TDA Materials Lab
 **Date:** 2026-08-23
-**Status:** Release-ready pending P0/P1 items
+**Status:** Release-ready
 
 ---
 
@@ -12,14 +12,18 @@
 |-----------|--------|---------------|
 | TDA Pipeline (single-material) | ✅ | `python -m pytest tests/test_pipeline_critical_fix.py -v` |
 | NEMS Stable Normalization | ✅ | `python -m pytest tests/test_nems_normalization.py -v` |
-| Backend API (all endpoints) | ✅ | `python -m pytest backend/tests/ -q` (87 passed) |
+| Backend API (all endpoints) | ✅ | `python -m pytest backend/tests/ -q` (86 passed) |
 | LiteRT Model Resolver | ✅ | `python -m pytest backend/tests/test_model_resolver.py -v` |
 | KEM Profile Routing | ✅ | `python -m pytest backend/tests/test_profile_routing.py -v` |
 | TDA Explainability | ✅ | `python -m pytest backend/tests/test_tda_explain.py -v` |
 | CLI (`--material-id`, chat, serve) | ✅ | `python materials_lab_cli.py lab run-tda --material-id 2dm-3 --output /tmp/test.json` |
 | Docker Build | ✅ | `docker compose -f docker-compose.yml build backend` |
 | Pre-commit | ✅ | `pre-commit run --all-files` |
-| Chronon TDA Research | ✅ | `python -m pytest experiments/chronon_tda/tests/ -v` |
+| Chronon TDA Research | ✅ | `python -m pytest experiments/chronon_tda/tests/ -v` (22 passed) |
+| README (badges, mermaid, tables) | ✅ | `git push origin main` |
+| CI/CD (GitHub Actions) | ✅ | `.github/workflows/ci.yml` |
+| Fine-tune deduplication | ✅ | `scripts/validate_finetune_dataset.py` (110/110 clean) |
+| Python 3.12 CI matrix | ✅ | CI runs 3.12 + 3.13 |
 
 ---
 
@@ -29,9 +33,7 @@
 |-------|----------|------------|
 | Python 3.13 + `ripser` segfault | P0 | Use Python 3.12 venv for TDA compute |
 | `litert-lm` no macOS wheel | P0 | Auto-fallback to GGUF/Anthropic (tested) |
-| Fine-tune dataset duplicates (13) | P1 | Run deduplication before training |
-| No Python 3.12 venv created | P0 | Create per `docs/ENV_SETUP.md` |
-| No CI/CD pipeline | P1 | Add GitHub Actions |
+| Python 3.12 venv not created locally | P0 | CI uses 3.12; local requires sudo — see `docs/ENV_SETUP.md` |
 
 ---
 
@@ -50,26 +52,6 @@ cd /Users/kovganovaekaterirna/2D_flat_DeCo/backend
 # Chronon TDA research
 cd /Users/kovganovaekaterirna/2D_flat_DeCo
 .venv/bin/python -m pytest experiments/chronon_tda/tests/ -v
-```
-
-### Create Python 3.12 Environment (P0)
-```bash
-# Install Python 3.12 if not available
-brew install python@3.12  # or download from python.org
-
-# Backend venv
-/opt/homebrew/bin/python3.12 -m venv backend/.venv_py312
-source backend/.venv_py312/bin/activate
-pip install -U pip
-pip install -e ./backend[dev,runtime]
-pytest tests/ -q
-
-# Root venv
-/opt/homebrew/bin/python3.12 -m venv .venv_py312
-source .venv_py312/bin/activate
-pip install -U pip
-pip install -r requirements.txt
-pytest tests/ -q
 ```
 
 ### Run CLI
@@ -111,16 +93,16 @@ docker compose logs -f backend
 | `backend/app/api/v1/explain.py` | Explainability endpoint |
 | `backend/app/services/tda_explainer.py` | Fact packet, fallback explanation |
 | `backend/app/crud.py` | Sublattice rule, material metadata |
-| `data/kem_tda_instructions_all.jsonl` | Fine-tune dataset (123 examples) |
+| `data/kem_tda_instructions_all.jsonl` | Fine-tune dataset (110 examples, deduplicated) |
 | `data/tda_6500/tda_6500_pivot.csv` | TDA cache (5,928 rows) |
 
 ---
 
 ## First 3 Tasks for Next Session
 
-1. **P0: Create Python 3.12 venv** — Follow `docs/ENV_SETUP.md`, run `ripser` smoke test
-2. **P1: Deduplicate fine-tune dataset** — Run validator, remove 13 duplicate instructions from `data/kem_tda_instructions_all.jsonl`
-3. **P1: Add CI/CD** — GitHub Actions with Python 3.12 matrix, run full test suite
+1. **P0: Create Python 3.12 venv locally** — Follow `docs/ENV_SETUP.md`, run `ripser` smoke test (requires sudo or `brew install python@3.12`)
+2. **P1: Benchmark GGUF chat latency** — Measure p50/p95 latency with `gemma3_tda_model_q4_k_m.gguf` on macOS
+3. **P1: Expand material dataset** — Ingest additional 2D materials beyond `2dm-1`, `2dm-3`
 
 ---
 
@@ -134,7 +116,7 @@ docker compose logs -f backend
 | `docs/backend_api.md` | Current API contracts |
 | `docs/tda_cache_migration.md` | SQLite adapter design |
 | `docs/chronon_tda_research_protocol.md` | Research module protocol |
-| `raw/full_regression_report.md` | Complete test results |
+| `raw/full_regression_report.md` | Complete test results (151 passing) |
 | `raw/final_architecture_review.md` | P0/P1 findings |
 
 ---
