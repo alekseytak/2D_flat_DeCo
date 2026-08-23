@@ -44,6 +44,9 @@
 - **Usage Tokens**: No more fake `prompt_tokens == completion_tokens`; `source` field documents origin
 - **Sublattice**: Removed physical interpretation claim, added `extract_sublattice_info()` with metadata
 - **Chat Endpoint**: Unknown profile → 422 (was silent fallback to `tda`)
+- **Engine Type Hints**: `_generate_anthropic`/`_generate_gguf` return type corrected to `tuple[str, dict]`
+- **Geometry Constants**: Extracted magic numbers in `tda/geometry.py` to named module-level constants
+- **Validator Regex**: Refined material ID leakage pattern in `validate_finetune_dataset.py` for better hyphen handling
 
 ### Tests
 - **Added**: 7 new backend test files (model_resolver, profile_routing, sublattice, tda_explain, usage, integration)
