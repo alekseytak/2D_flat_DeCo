@@ -88,9 +88,9 @@
 
 ### P1 Items
 
-- [ ] Fix `engine.py` return type inconsistency (`tuple[str, int]` vs `tuple[str, dict]`)
-- [ ] Extract `geometry.py` magic constants to named module-level constants
-- [ ] Refine material ID leakage pattern in fine-tune validator
+- [x] Fix `engine.py` return type inconsistency (`tuple[str, int]` → `tuple[str, dict]`)
+- [x] Extract `geometry.py` magic constants to named module-level constants
+- [x] Refine material ID leakage pattern in fine-tune validator
 
 ### P2 Items
 
