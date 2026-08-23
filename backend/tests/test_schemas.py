@@ -1,16 +1,17 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from pydantic import ValidationError
 
 from app.schemas import (
     TdaPipelineRequest,
     TdaPipelineResponse,
-    TdaSearchRequest,
-    TdaSearchResponse,
-    MaterialMetaResponse,
     HealthResponse,
 )
+
+
 class TestTdaPipelineRequest:
     def test_valid_request(self):
         req = TdaPipelineRequest(material_id="test-001")
@@ -33,6 +34,8 @@ class TestTdaPipelineRequest:
     def test_missing_material_id(self):
         with pytest.raises(ValidationError):
             TdaPipelineRequest()
+
+
 class TestHealthResponse:
     def test_valid_response(self):
         resp = HealthResponse(
@@ -63,42 +66,40 @@ class TestHealthResponse:
 class TestTdaPipelineResponseTypes:
     """Verify TdaPipelineResponse field types match run_full_pipeline output."""
 
-    def test_tda_features_accepts_dict(self):
-        """tda_features should accept a single dict (single-material mode)."""
+    def test_tda_features_is_list_of_dicts(self):
+        """tda_features is always a list of feature dicts at runtime
+        (single-material mode wraps one dict in a one-element list)."""
         resp = TdaPipelineResponse(
             specVersion="materials_lab.tda.v0",
             material_id="test-001",
             geometry_mode="montecarlo",
             n_points=256,
             backend="ripser_cpu",
-            tda_features={"betti": [0, 1, 0], "n_points": 10},
-            nems=[{"material_id": "test-001", "score": 0.5}],
-            flatness_kpi=[{"material_id": "test-001", "flatness": 0.8}],
-            quantum_bundle={"bundle": "data"},
-            errors=None,
-        )
-        assert isinstance(resp.tda_features, dict)
-        assert resp.tda_features["betti"] == [0, 1, 0]
-
-    def test_tda_features_accepts_list(self):
-        """tda_features should accept a list of dicts (compute_all mode)."""
-        resp = TdaPipelineResponse(
-            specVersion="materials_lab.tda.v0",
-            material_id="test-001",
-            geometry_mode="montecarlo",
-            n_points=256,
-            backend="ripser_cpu",
-            tda_features=[
-                {"betti": [0, 1, 0], "n_points": 10},
-                {"betti": [1, 0, 0], "n_points": 20},
-            ],
-            nems=[{"material_id": "test-001", "score": 0.5}],
-            flatness_kpi=[{"material_id": "test-001", "flatness": 0.8}],
-            quantum_bundle={"bundle": "data"},
+            tda_features=[{"betti": [0, 1, 0], "n_points": 10}],
+            nems=[{"material_id": "test-001", "s_flat": 0.8, "nems": 0.5}],
+            flatness_kpi=[{"structureId": "test-001", "flatnessScoreApprox": 0.8}],
+            quantum_bundle={"bundleId": "bundle_1_1_1"},
             errors=None,
         )
         assert isinstance(resp.tda_features, list)
-        assert len(resp.tda_features) == 2
+        assert isinstance(resp.tda_features[0], dict)
+        assert resp.tda_features[0]["betti"] == [0, 1, 0]
+
+    def test_tda_features_rejects_single_dict(self):
+        """A bare dict is no longer accepted: runtime always wraps in a list."""
+        with pytest.raises(ValidationError):
+            TdaPipelineResponse(
+                specVersion="materials_lab.tda.v0",
+                material_id="test-001",
+                geometry_mode="montecarlo",
+                n_points=256,
+                backend="ripser_cpu",
+                tda_features={"betti": [0, 1, 0]},
+                nems=None,
+                flatness_kpi=None,
+                quantum_bundle=None,
+                errors=None,
+            )
 
     def test_tda_features_none(self):
         """tda_features should accept None (error case)."""
@@ -112,13 +113,13 @@ class TestTdaPipelineResponseTypes:
             nems=None,
             flatness_kpi=None,
             quantum_bundle=None,
-            errors={"message": "pipeline failed"},
+            errors={"message": "pipeline failed", "traceback": "..."},
         )
         assert resp.tda_features is None
         assert isinstance(resp.errors, dict)
 
-    def test_nems_is_list(self):
-        """nems must be a list of dicts, not a single dict."""
+    def test_nems_is_list_of_dicts(self):
+        """nems must be a list of score dicts (never a single dict)."""
         resp = TdaPipelineResponse(
             specVersion="materials_lab.tda.v0",
             material_id="test-001",
@@ -126,7 +127,7 @@ class TestTdaPipelineResponseTypes:
             n_points=256,
             backend="ripser_cpu",
             tda_features=None,
-            nems=[{"material_id": "test-001", "score": 0.5}],
+            nems=[{"material_id": "test-001", "s_flat": 0.8, "nems": 0.5}],
             flatness_kpi=None,
             quantum_bundle=None,
             errors=None,
@@ -134,8 +135,8 @@ class TestTdaPipelineResponseTypes:
         assert isinstance(resp.nems, list)
         assert isinstance(resp.nems[0], dict)
 
-    def test_flatness_kpi_is_list(self):
-        """flatness_kpi must be a list of dicts, not a single dict."""
+    def test_flatness_kpi_is_list_of_dicts(self):
+        """flatness_kpi must be a list of KPI dicts (never a single dict)."""
         resp = TdaPipelineResponse(
             specVersion="materials_lab.tda.v0",
             material_id="test-001",
@@ -144,9 +145,86 @@ class TestTdaPipelineResponseTypes:
             backend="ripser_cpu",
             tda_features=None,
             nems=None,
-            flatness_kpi=[{"material_id": "test-001", "flatness": 0.8}],
+            flatness_kpi=[{"structureId": "test-001", "flatnessScoreApprox": 0.8}],
             quantum_bundle=None,
             errors=None,
         )
         assert isinstance(resp.flatness_kpi, list)
         assert isinstance(resp.flatness_kpi[0], dict)
+
+
+class TestTdaPipelineResponseContract:
+    """Validate a realistic run_full_pipeline result and JSON shape (D1/D4/D7)."""
+
+    @staticmethod
+    def _fixture_result() -> dict:
+        return {
+            "specVersion": "materials_lab.tda.v0",
+            "material_id": "2dm-3",
+            "geometry_mode": "montecarlo",
+            "n_points": 256,
+            "backend": "ripser_cpu",
+            "tda_features": [
+                {
+                    "material_id": "2dm-3",
+                    "H0_count": 12,
+                    "H1_count": 3,
+                    "H2_count": 0,
+                }
+            ],
+            "nems": [
+                {
+                    "material_id": "2dm-3",
+                    "source_db": "2dmatpedia",
+                    "s_flat": 0.84646,
+                    "s_betti": 0.5,
+                    "s_t2": 0.4,
+                    "s_kem_decogerenc": 0.3,
+                    "nems": 0.62,
+                }
+            ],
+            "flatness_kpi": [
+                {
+                    "specVersion": "materials_lab.flatness-kpi.v0",
+                    "structureId": "2dm-3",
+                    "kagomeFlag": False,
+                    "flatnessScoreApprox": 0.71,
+                    "notes": "hash-based stub",
+                }
+            ],
+            "quantum_bundle": {"bundleId": "bundle_1_1_1", "specVersion": "..."},
+            "errors": None,
+        }
+
+    def test_fixture_validates(self):
+        resp = TdaPipelineResponse(**self._fixture_result())
+        assert resp.material_id == "2dm-3"
+        assert isinstance(resp.nems, list)
+        assert isinstance(resp.flatness_kpi, list)
+
+    def test_fixture_serializes_as_arrays(self):
+        resp = TdaPipelineResponse(**self._fixture_result())
+        payload = json.loads(resp.model_dump_json())
+        assert isinstance(payload["nems"], list)
+        assert isinstance(payload["flatness_kpi"], list)
+        assert isinstance(payload["tda_features"], list)
+        # element shapes preserved
+        assert payload["nems"][0]["material_id"] == "2dm-3"
+        assert "flatnessScoreApprox" in payload["flatness_kpi"][0]
+
+    def test_errors_shape(self):
+        """errors carries {message, traceback} on failure (D7)."""
+        resp = TdaPipelineResponse(
+            specVersion="materials_lab.tda.v0",
+            material_id="missing",
+            geometry_mode="montecarlo",
+            n_points=256,
+            backend="ripser_cpu",
+            tda_features=None,
+            nems=None,
+            flatness_kpi=None,
+            quantum_bundle=None,
+            errors={"message": "material_id 'missing' not found", "traceback": "..."},
+        )
+        assert resp.errors["message"]
+        assert "traceback" in resp.errors

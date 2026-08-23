@@ -1,29 +1,73 @@
+# ============================================================
+# 2D_flat_DeCo — Docker Compose for local development & CI
+# ============================================================
+# Usage:
+#   docker compose up --build    # build and start
+#   docker compose up            # start (uses cached build)
+#   docker compose down          # stop and remove
+#   docker compose logs -f       # follow logs
+#
+# Required: .env file with KEM_LITERTLM_PATH, KEM_GGUF_PATH, etc.
+# Models (.litertlm, .gguf) should be placed in ./models/ or mounted via volume.
+# ============================================================
+
 version: "3.8"
 
 services:
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
+    image: kem-tda-backend:local
+    container_name: kem-tda-backend
     ports:
       - "8000:8000"
     env_file:
       - .env
-    volumes:
-      - ./data:/app/data
-      - ./models:/app/models
-      - ./backend/app:/app/app
     environment:
       - PYTHONPATH=/app
       - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      # Mount data for TDA pipeline (read-only in container)
+      - ./data/stable:/app/data/stable:ro
+      # Mount models directory for LiteRT-LM / GGUF models
+      - ./models:/app/models:ro
+      # Optional: mount backend code for live reload during dev
+      # - ./backend/app:/app/app:ro
+      # - ./unda_kem_materials_lab:/app/unda_kem_materials_lab:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/v1/health"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 10s
+      start_period: 15s
+    # Resource limits (adjust as needed)
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+
+  # Optional: nginx reverse proxy for production-like setup
+  # nginx:
+  #   image: nginx:alpine
+  #   ports:
+  #     - "80:80"
+  #   volumes:
+  #     - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  #   depends_on:
+  #     - backend
 
 volumes:
-  data:
-  models:
+  # Named volumes for persistence (optional)
+  # model-cache:
+  # data-cache:
+
+networks:
+  default:
+    name: kem-tda-network

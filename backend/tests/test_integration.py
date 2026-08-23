@@ -13,15 +13,12 @@ import sys
 import types
 
 import pytest
-from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from pydantic import ValidationError
 
 from app.schemas import (
     TdaPipelineRequest,
-    TdaPipelineResponse,
     TdaSearchRequest,
-    TdaSearchResponse,
     MaterialMetaResponse,
     HealthResponse,
 )
@@ -65,7 +62,9 @@ class TestIntegrationEndpoints:
     def test_chat_completions_fallback(self, client):
         with patch(
             "app.engine.generate_reply",
-            return_value=("[fallback] This is a fallback response.", 10),
+            return_value=("[fallback] This is a fallback response.",
+                         {"prompt_tokens": 0, "completion_tokens": 0,
+                          "total_tokens": 0, "source": "unavailable"}),
         ):
             request_body = {
                 "model": "test-model",
@@ -93,7 +92,7 @@ class TestIntegrationEndpoints:
                 "geometry_mode": "montecarlo",
                 "n_points": 256,
                 "backend": "ripser_cpu",
-                "tda_features": {"betti": [0, 1, 0]},
+                "tda_features": [{"betti": [0, 1, 0]}],
                 "nems": [],
                 "flatness_kpi": [],
                 "quantum_bundle": {},
@@ -117,7 +116,7 @@ class TestIntegrationEndpoints:
                 assert key in data
             assert data["material_id"] == "test-material-001"
             assert data["backend"] == "ripser_cpu"
-            assert data["tda_features"]["betti"] == [0, 1, 0]
+            assert data["tda_features"][0]["betti"] == [0, 1, 0]
 
     def test_tda_search_endpoint(self, client):
         class FakeSearch:

@@ -1,0 +1,142 @@
+# Handoff — Next Session
+
+**Project:** 2D_flat_DeCo — KEM/TDA Materials Lab
+**Date:** 2026-08-23
+**Status:** Release-ready pending P0/P1 items
+
+---
+
+## What Works ✅
+
+| Component | Status | How to Verify |
+|-----------|--------|---------------|
+| TDA Pipeline (single-material) | ✅ | `python -m pytest tests/test_pipeline_critical_fix.py -v` |
+| NEMS Stable Normalization | ✅ | `python -m pytest tests/test_nems_normalization.py -v` |
+| Backend API (all endpoints) | ✅ | `python -m pytest backend/tests/ -q` (87 passed) |
+| LiteRT Model Resolver | ✅ | `python -m pytest backend/tests/test_model_resolver.py -v` |
+| KEM Profile Routing | ✅ | `python -m pytest backend/tests/test_profile_routing.py -v` |
+| TDA Explainability | ✅ | `python -m pytest backend/tests/test_tda_explain.py -v` |
+| CLI (`--material-id`, chat, serve) | ✅ | `python materials_lab_cli.py lab run-tda --material-id 2dm-3 --output /tmp/test.json` |
+| Docker Build | ✅ | `docker compose -f docker-compose.yml build backend` |
+| Pre-commit | ✅ | `pre-commit run --all-files` |
+| Chronon TDA Research | ✅ | `python -m pytest experiments/chronon_tda/tests/ -v` |
+
+---
+
+## What Doesn't Work ❌
+
+| Issue | Severity | Workaround |
+|-------|----------|------------|
+| Python 3.13 + `ripser` segfault | P0 | Use Python 3.12 venv for TDA compute |
+| `litert-lm` no macOS wheel | P0 | Auto-fallback to GGUF/Anthropic (tested) |
+| Fine-tune dataset duplicates (13) | P1 | Run deduplication before training |
+| No Python 3.12 venv created | P0 | Create per `docs/ENV_SETUP.md` |
+| No CI/CD pipeline | P1 | Add GitHub Actions |
+
+---
+
+## Exact Commands
+
+### Run All Tests
+```bash
+# Root tests (TDA pipeline, NEMS)
+cd /Users/kovganovaekaterirna/2D_flat_DeCo
+.venv/bin/python -m pytest tests/ -q
+
+# Backend API tests
+cd /Users/kovganovaekaterirna/2D_flat_DeCo/backend
+../.venv/bin/python -m pytest tests/ -q
+
+# Chronon TDA research
+cd /Users/kovganovaekaterirna/2D_flat_DeCo
+.venv/bin/python -m pytest experiments/chronon_tda/tests/ -v
+```
+
+### Create Python 3.12 Environment (P0)
+```bash
+# Install Python 3.12 if not available
+brew install python@3.12  # or download from python.org
+
+# Backend venv
+/opt/homebrew/bin/python3.12 -m venv backend/.venv_py312
+source backend/.venv_py312/bin/activate
+pip install -U pip
+pip install -e ./backend[dev,runtime]
+pytest tests/ -q
+
+# Root venv
+/opt/homebrew/bin/python3.12 -m venv .venv_py312
+source .venv_py312/bin/activate
+pip install -U pip
+pip install -r requirements.txt
+pytest tests/ -q
+```
+
+### Run CLI
+```bash
+# TDA pipeline for material
+cd /Users/kovganovaekaterirna/2D_flat_DeCo
+.venv/bin/python materials_lab_cli.py lab run-tda --material-id 2dm-3 --output /tmp/tda_out.json
+
+# Chat (fallback mode)
+.venv/bin/python materials_lab_cli.py lab chat --prompt "Explain H1 persistence"
+
+# Serve API
+.venv/bin/python materials_lab_cli.py lab serve --port 8000
+```
+
+### Docker
+```bash
+cd /Users/kovganovaekaterirna/2D_flat_DeCo
+cp .env.example .env
+# Edit .env with model paths if needed
+docker compose up --build -d
+curl http://localhost:8000/v1/health
+docker compose logs -f backend
+```
+
+---
+
+## Files NOT to Touch Without Backup
+
+| File | Reason |
+|------|--------|
+| `unda_kem_materials_lab/pipeline.py` | Core TDA pipeline, single-material logic |
+| `unda_kem_materials_lab/nems/scores.py` | Stable normalization, NEMS computation |
+| `unda_kem_materials_lab/tda/backend.py` | Backend resolution, cache path |
+| `backend/app/engine.py` | LiteRT resolver, fallback chain, Anthropic integration |
+| `backend/app/schemas.py` | API contracts (nems/kpi = list) |
+| `backend/app/api/v1/tda.py` | TDA pipeline endpoint |
+| `backend/app/api/v1/chat.py` | Profile routing, usage accounting |
+| `backend/app/api/v1/explain.py` | Explainability endpoint |
+| `backend/app/services/tda_explainer.py` | Fact packet, fallback explanation |
+| `backend/app/crud.py` | Sublattice rule, material metadata |
+| `data/kem_tda_instructions_all.jsonl` | Fine-tune dataset (123 examples) |
+| `data/tda_6500/tda_6500_pivot.csv` | TDA cache (5,928 rows) |
+
+---
+
+## First 3 Tasks for Next Session
+
+1. **P0: Create Python 3.12 venv** — Follow `docs/ENV_SETUP.md`, run `ripser` smoke test
+2. **P1: Deduplicate fine-tune dataset** — Run validator, remove 13 duplicate instructions from `data/kem_tda_instructions_all.jsonl`
+3. **P1: Add CI/CD** — GitHub Actions with Python 3.12 matrix, run full test suite
+
+---
+
+## Key Documents to Read
+
+| Document | Purpose |
+|----------|---------|
+| `docs/ENV_SETUP.md` | Python 3.12 setup, venv commands, test commands |
+| `docs/dependency_matrix.md` | Platform constraints, version pins |
+| `docs/DOCKER.md` | Docker build, run, model mounting |
+| `docs/backend_api.md` | Current API contracts |
+| `docs/tda_cache_migration.md` | SQLite adapter design |
+| `docs/chronon_tda_research_protocol.md` | Research module protocol |
+| `raw/full_regression_report.md` | Complete test results |
+| `raw/final_architecture_review.md` | P0/P1 findings |
+
+---
+
+*Generated by Kilo — 2D_flat_DeCo session handoff*

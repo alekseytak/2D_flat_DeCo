@@ -79,7 +79,7 @@ def run_full_pipeline(
         - ``geometry_mode``: geometry mode used
         - ``n_points``: number of points in point cloud
         - ``backend``: TDA backend name
-        - ``tda_features``: single TDA feature dict (for target material)
+        - ``tda_features``: list of TDA feature dicts (one for target material)
         - ``nems``: list of NEMS score dicts (1 item unless compute_all=True)
         - ``flatness_kpi``: list of KPI dicts (1 item unless compute_all=True)
         - ``quantum_bundle``: exported quantum bundle
@@ -104,9 +104,10 @@ def run_full_pipeline(
                 max_dimension=max_dimension,
                 backend=backend,
             )
-            tda_features = dataclasses.asdict(tda_result)
-            tda_features["material_id"] = material_id
-            tda_items = [tda_features]
+            tda_feature = dataclasses.asdict(tda_result)
+            tda_feature["material_id"] = material_id
+            tda_features = [tda_feature]
+            tda_items = tda_features
         else:
             tda_features = tda_items
 

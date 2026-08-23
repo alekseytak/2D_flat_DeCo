@@ -1,0 +1,6 @@
+# chronon_tda minimal dependencies
+# (Main project deps provide unda_kem_materials_lab, ripser, etc.)
+
+numpy>=1.24
+scipy>=1.10
+pytest>=7.4

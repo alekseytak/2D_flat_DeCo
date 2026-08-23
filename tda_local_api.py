@@ -103,7 +103,6 @@ class TDALocalSearch:
         if material_id not in self._meta.index:
             raise KeyError(f"material_id '{material_id}' not found in index")
 
-        row = self._meta.loc[material_id]
         features = self._get_features(material_id)
 
         return self._predict(features, material_id=material_id)
@@ -203,6 +202,7 @@ class TDALocalSearch:
         sublattice = str(self._pipe.named_steps["clf"].estimators_[2].classes_[sublattice_enc])
 
         out = {
+            "material_id": material_id,
             "binary_flat_prob": binary_flat_prob,
             "flatness_estimate": flatness_estimate,
             "space_group": space_group,

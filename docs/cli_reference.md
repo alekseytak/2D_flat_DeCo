@@ -160,3 +160,8 @@ python materials_lab_cli.py lab serve
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `KEM_LITERTLM_PATH` | `qwen3-0.6b-kem-tda.litertlm` | Path to the `.litertlm` model file for LiteRT-LM inference |
+| `KEM_PROFILE` | `tda` | KEM profile: `tda`, `chrono`, or `ethics` |
+| `KEM_LITERTLM_ENABLED` | `true` | Enable LiteRT-LM before local/API fallbacks |
+| `KEM_LITERTLM_BASE` | empty | Base directory for profile-specific `.litertlm` files |
+| `KEM_GGUF_PATH` | `gemma3_tda_model_q4_k_m.gguf` | Relative or absolute path to the GGUF fallback model |
+| `GGUF_ENABLED` | `true` | Enable the local GGUF fallback |

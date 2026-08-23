@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -118,7 +118,19 @@ def compute_nems_for_all_materials(
     w1, w2, w3, w4 = (w1 / wsum, w2 / wsum, w3 / wsum, w4 / wsum)
 
     # Build arrays for normalization of S_flat.
-    s_flat_arr = np.asarray([float(m.get("S_flat", 0.0)) for m in materials], dtype=float)
+    def _safe_float(val, default=0.0):
+        """Coerce None/NaN/inf to default, otherwise float(val)."""
+        if val is None:
+            return default
+        try:
+            f = float(val)
+        except (TypeError, ValueError):
+            return default
+        if not np.isfinite(f):
+            return default
+        return f
+
+    s_flat_arr = np.asarray([_safe_float(m.get("S_flat", 0.0)) for m in materials], dtype=float)
 
     if assume_s_flat_scaled_01:
         # Stable mode: S_flat is already in [0,1], just clip.

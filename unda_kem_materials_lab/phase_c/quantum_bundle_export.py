@@ -26,20 +26,27 @@ def export_quantum_bundle(
     nems_items: Sequence[Mapping[str, Any]],
     flatness_kpi_items: Sequence[Mapping[str, Any]],
     spec_version: str = "materials_lab.quantum-bundle.v0",
+    bridge_payload: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Phase C minimal stub export.
+    Phase C quantum bundle export.
 
     Inputs:
       - tda_items: Phase B output items (specVersion materials_lab.tda.v0)
       - nems_items: compute-nems output items (placeholder NEMS)
       - flatness_kpi_items: output items from compute-flatness-kpi (stub)
+      - bridge_payload: optional ATQEC bridge-derived payload that overrides
+        the default ``quantumPayload`` placeholders with real computed values.
 
     Output:
       - a single JSON object with stable schema + placeholders for:
         DeCogerencSignature / TemporalTransitionMetrics / KEMContext
 
-    This is schema + wiring only (no real physics yet).
+    If ``bridge_payload`` is provided, its ``quantumPayload`` keys
+    (DeCogerencSignature, TemporalTransitionMetrics, KEMContext) replace
+    the default placeholder values, while the rest of the bundle schema
+    (specVersion, bundleId, temporalEnvelope, metricsStub, sourceArtifacts)
+    remains unchanged.
     """
     tda_list = list(tda_items)
     nems_list = list(nems_items)
@@ -138,6 +145,34 @@ def export_quantum_bundle(
         "candidateChronoHotspots": int(max(0, round((avg_flatness + avg_nems) * 10))),
     }
 
+    # Base quantum payload (placeholder values)
+    quantum_payload = {
+        "DeCogerencSignature": {
+            "version": "decoherence.signature.v0-placeholder",
+            "avgFlatnessScoreApprox": avg_flatness,
+            "avgNemsScore": avg_nems,
+        },
+        "TemporalTransitionMetrics": {
+            "version": "temporal.transition.metrics.v0-placeholder",
+            "coherenceProxy": float(np.clip(avg_nems * 0.5 + avg_flatness * 0.5, 0.0, 1.0)),
+        },
+        "KEMContext": {
+            "version": "kem.context.v0-placeholder",
+            "notes": "Phase C stub payload; real mapping will be implemented in Phase C follow-ups.",
+        },
+    }
+
+    # --- Override with bridge payload if provided ---
+    if bridge_payload is not None and isinstance(bridge_payload, Mapping):
+        # Safely merge: override only the known quantumPayload sub-keys
+        qp = bridge_payload.get("quantumPayload")
+        if isinstance(qp, Mapping):
+            # Preserve any extra keys from the bridge payload
+            quantum_payload.update(qp)
+        else:
+            # If bridge_payload has no quantumPayload key, just use the placeholders
+            pass
+
     return {
         "specVersion": summary.specVersion,
         "bundleId": bundle_id,
@@ -148,22 +183,7 @@ def export_quantum_bundle(
             "nems": {"specVersion": "material-score.v0", "count": summary.nemsItemCount},
             "flatnessKpi": {"specVersion": "materials_lab.flatness-kpi.v0", "count": summary.flatnessKpiCount},
         },
-        "quantumPayload": {
-            # placeholder sections with stable keys
-            "DeCogerencSignature": {
-                "version": "decoherence.signature.v0-placeholder",
-                "avgFlatnessScoreApprox": avg_flatness,
-                "avgNemsScore": avg_nems,
-            },
-            "TemporalTransitionMetrics": {
-                "version": "temporal.transition.metrics.v0-placeholder",
-                "coherenceProxy": float(np.clip(avg_nems * 0.5 + avg_flatness * 0.5, 0.0, 1.0)),
-            },
-            "KEMContext": {
-                "version": "kem.context.v0-placeholder",
-                "notes": "Phase C stub payload; real mapping will be implemented in Phase C follow-ups.",
-            },
-        },
+        "quantumPayload": quantum_payload,
         "debug": {
             "tdaMaterialIds": [str(x.get("material_id")) for x in tda_list[:5]],
             "nemsMaterialIds": [str(x.get("material_id")) for x in nems_list[:5]],

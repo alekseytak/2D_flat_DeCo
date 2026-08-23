@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -44,8 +43,15 @@ class Settings(BaseSettings):
     KEM_LITERTLM_PATH: str = "qwen3-0.6b-kem-tda.litertlm"
     LITERTLM_ENABLED: bool = True
 
+    # KEM profiles (tda | chrono | ethics)
+    KEM_PROFILE: str = "tda"
+    KEM_LITERTLM_ENABLED: bool = True
+    KEM_LITERTLM_BASE: str = ""
+
     # GGUF (llama.cpp) — working on-device runtime used when LiteRT-LM is unavailable
-    KEM_GGUF_PATH: str = "/Users/kovganovaekaterirna/2D_flat_DeCo/gemma3_tda_model_q4_k_m.gguf"
+    # Resolve relative paths from the project root at runtime. Environment
+    # overrides remain unchanged and still take precedence through pydantic.
+    KEM_GGUF_PATH: str = "gemma3_tda_model_q4_k_m.gguf"
     GGUF_ENABLED: bool = True
 
     # Data paths

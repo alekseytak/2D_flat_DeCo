@@ -1,0 +1,189 @@
+# Docker Deployment Guide
+
+**Project:** 2D_flat_DeCo — KEM/TDA Materials Lab Backend
+
+---
+
+## Quick Start
+
+```bash
+# 1. Copy environment template
+cp .env.example .env
+# Edit .env with your settings (KEM_LITERTLM_PATH, KEM_GGUF_PATH, etc.)
+
+# 2. Place model files in ./models/
+#    - qwen3-0.6b-kem-tda.litertlm  (LiteRT-LM, optional)
+#    - gemma3_tda_model_q4_k_m.gguf (GGUF fallback, optional)
+
+# 3. Build and start
+docker compose up --build -d
+
+# 4. Check health
+curl http://localhost:8000/v1/health
+
+# 5. View logs
+docker compose logs -f backend
+```
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  docker-compose.yml                                         │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │ Service: backend (kem-tda-backend:local)            │   │
+│  │  - Python 3.12 slim                                 │   │
+│  │  - uvicorn + FastAPI on :8000                       │   │
+│  │  - TDA pipeline (ripser_cpu)                        │   │
+│  │  - LiteRT-LM (optional, mounted)                    │   │
+│  │  - GGUF/llama.cpp fallback (optional, mounted)      │   │
+│  └─────────────────────────────────────────────────────┘   │
+│  Volumes:                                                    │
+│  - ./data/stable  → /app/data/stable (ro)                   │
+│  - ./models       → /app/models (ro)                        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Build Details
+
+### Multi-stage Dockerfile (`backend/Dockerfile`)
+
+| Stage | Base | Purpose |
+|-------|------|---------|
+| `builder` | `python:3.12-slim` | Compile wheels (ripser, pymatgen, etc.), install deps into `/opt/venv` |
+| `runtime` | `python:3.12-slim` | Copy `/opt/venv`, app code, run as non-root `appuser` |
+
+### .dockerignore
+
+Excludes from build context:
+- `.git`, `.venv`, `__pycache__`
+- Large models (`.litertlm`, `.gguf`) — mount at runtime
+- Raw data, notebooks, docs, CI configs
+- IDE/OS artifacts
+
+---
+
+## Environment Variables (`.env`)
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `KEM_PROFILE` | No (default: `tda`) | Profile: `tda`, `chrono`, `ethics` |
+| `KEM_LITERTLM_ENABLED` | No (default: `true`) | Enable LiteRT-LM attempt |
+| `KEM_LITERTLM_PATH` | No | Explicit model path (highest priority) |
+| `KEM_LITERTLM_BASE` | No | Base dir for profile models |
+| `KEM_GGUF_PATH` | No | GGUF model path for llama.cpp |
+| `GGUF_ENABLED` | No (default: `true`) | Enable GGUF fallback |
+| `ANTHROPIC_API_KEY` | No | For Anthropic API primary model |
+| `ANTHROPIC_ENABLED` | No (default: `true`) | Enable Anthropic API |
+
+---
+
+## Model Files
+
+Place in `./models/` (mounted read-only):
+
+```
+models/
+├── qwen3-0.6b-kem-tda.litertlm      # ~475 MB, LiteRT-LM
+├── qwen3-0.6b-kem-chrono.litertlm   # optional
+├── qwen3-0.6b-kem-ethics.litertlm   # optional
+└── gemma3_tda_model_q4_k_m.gguf     # ~261 MB, GGUF fallback
+```
+
+> **Note:** Models are NOT baked into the image (too large). Mount via `./models:/app/models:ro` in docker-compose.
+
+---
+
+## Health Check
+
+```bash
+# Manual check
+curl -fsS http://localhost:8000/v1/health
+
+# Expected response:
+{
+  "status": "healthy",
+  "app_name": "KEM/TDA Materials Lab API",
+  "app_version": "0.1.0",
+  "tda_pipeline": true,
+  "litert_lm": false,
+  "gguf": false
+}
+```
+
+---
+
+## Development Mode (Live Reload)
+
+Uncomment in `docker-compose.yml`:
+
+```yaml
+volumes:
+  - ./backend/app:/app/app:ro
+  - ./unda_kem_materials_lab:/app/unda_kem_materials_lab:ro
+```
+
+Then:
+```bash
+docker compose up --build
+# Code changes auto-reload via uvicorn --reload (add to CMD if needed)
+```
+
+---
+
+## CI/CD Integration
+
+### GitHub Actions Example
+
+```yaml
+# .github/workflows/docker.yml
+name: Docker Build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker compose -f docker-compose.yml build backend
+      - name: Test health endpoint
+        run: |
+          docker compose up -d backend
+          sleep 15
+          curl -fsS http://localhost:8000/v1/health
+      - name: Run tests
+        run: docker compose run --rm backend pytest backend/tests/ -q
+```
+
+---
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| `ripser` segfault | Use Python 3.12 (enforced in Dockerfile) |
+| `litert-lm` import fails | Expected on non-Linux; falls back to GGUF/Anthropic |
+| Model not found | Check `./models/` volume mount and `KEM_LITERTLM_PATH` |
+| Health check fails | Check logs: `docker compose logs backend` |
+| Permission denied | Ensure `appuser` (UID 1000) owns mounted files |
+
+---
+
+## Stop / Cleanup
+
+```bash
+docker compose down           # Stop containers
+docker compose down -v        # Stop + remove volumes
+docker compose down --rmi all # Stop + remove images
+docker system prune -f        # Clean unused layers
+```
+
+---
+
+*Generated by Kilo — 2D_flat_DeCo Docker guide*

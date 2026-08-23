@@ -33,6 +33,11 @@
 - [x] Integration tests added: `backend/tests/test_integration.py` (startup + all endpoints),
       `backend/tests/test_schemas.py` (Pydantic contract validation)
 
+### Contracts & Schemas
+- [x] Versioned API contract docs published: `docs/api_contracts.md` (API v0.1.0),
+      covering `/health`, `/v1/chat/completions`, `/v1/tda/pipeline`,
+      `/v1/tda/search`, `/v1/materials/{id}`
+
 ### Repo hygiene (audit fixes)
 - [x] `.gitignore` created — excludes `.env`, `.venv/`, `__pycache__/`, `*.gguf`,
       `*.safetensors`, `.kilo/`, `.blackbox/`, `data/`, `raw/`, logs, build artifacts
@@ -48,17 +53,17 @@
 - [ ] Run Colab QLoRA notebook end-to-end to produce a valid `.litertlm`
       (BLOCKED: needs cloud GPU; current file is a 2 MB stub with correct magic)
 - [ ] Validate `.litertlm` locally with `litert-lm` (BLOCKED: no macOS PyPI wheel)
-- [ ] Pake desktop wrapper — build & test on mac/windows/linux targets
+- [ ] Pake desktop wrapper — macOS build works (needs >10 min Rust/Tauri compile
+      + running backend at :8000); **cross-platform (windows/linux) builds are NOT possible
+      from this Apple-Silicon macOS machine** (no cross-compile)
 
 ---
 
 ## ❌ Gaps / Missing (open)
 
 ### Contracts & Schemas
-- [ ] Validate `raw/materials_lab-contracts.md` and `raw/materials_lab-phase-c-contracts.md`
+- [ ] Validate `docs/contracts/materials_lab-contracts.md` and `docs/contracts/materials_lab-phase-c-contracts.md`
       against actual pipeline output
-- [ ] Publish versioned API contract docs for `/v1/chat/completions`, `/v1/tda/pipeline`, etc.
-      (schemas exist in `app/schemas.py`, docs not yet generated)
 
 ### Data Pipeline
 - [ ] `tda_6500_pivot.csv` cache lacks runtime cache-key columns (runtime cache contract tested separately)

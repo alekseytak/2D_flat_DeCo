@@ -23,5 +23,20 @@
 - [ ] Replace placeholder betti.py with real TDA backend implementation
 - [ ] Add synthetic smoke test producing real persistence diagrams
 
-## Validation (pending)
+#
+
+## ATQEC/Quantum-Bundle Bridge (P2 — Phase C+)
+
+- [x] Add `unda_kem_materials_lab/phase_c/atqec_bridge.py` with `PipelineOutputProcessor`, `QuantumBundleTranslator`, `MetricsValidator`
+- [x] Wire bridge into `export_quantum_bundle()` via `bridge_payload` parameter
+- [x] Add `tests/test_atqec_bridge.py` — 24 unit/integration tests (deterministic metric mapping)
+- [x] Create `docs/task_summary_metrics.md` — AUC=0.960, Acc=0.941, R²=0.471, top Betti features from `docs/project/TASK_SUMMARY.md`
+- [x] Create `docs/phase_implementation.md` — from `docs/project/0_TODO_IMPLEMENTATION.md`
+- [x] Update `quantum_bundle_export.py` to accept optional `bridge_payload` parameter
+- [x] Run ATQEC bridge tests (24 passed)
+
+**Source metrics**: `docs/project/TASK_SUMMARY.md` (Phase B–D on 5,270 materials)
+**Stale raw docs** (do not promote): `EXACT_FILE_PATHS.md`, `REPO_STRUCTURE_FOR_LLM.md`, `MINI_AGENT_TASK_TYPES.md`, `raw/Dockerfile`, `UNDaKEMMaterialsLab_TODO.md`, `tasks.yaml`
+
+# Validation (pending)
 - [ ] Run `python materials_lab_cli.py lab run-tda` end-to-end on a tiny synthetic embeddings input

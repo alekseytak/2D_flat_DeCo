@@ -1,0 +1,88 @@
+# ============================================================
+# .dockerignore — exclude from Docker build context
+# ============================================================
+
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Virtual environments
+.venv
+.venv_*
+backend/.venv
+backend/.venv_*
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Large data / models (mount at runtime instead)
+*.litertlm
+*.gguf
+*.bin
+*.pt
+*.pth
+*.safetensors
+data/raw/
+data/interim/
+*.csv
+!data/stable/
+
+# Logs
+*.log
+logs/
+
+# Test / coverage artifacts
+.coverage
+.pytest_cache/
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# Documentation (not needed at runtime)
+docs/
+*.md
+!README.md
+
+# CI / config
+.github/
+.gitlab-ci.yml
+azure-pipelines.yml
+
+# Local development
+.env
+.env.local
+.env.*.local
+docker-compose.override.yml
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+wheels/
+
+# Jupyter / notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# Colab / research
+raw/
+!raw/run_smoke_*.py
+
+# Models directory (mounted at runtime)
+models/

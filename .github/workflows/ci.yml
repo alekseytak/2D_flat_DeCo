@@ -1,0 +1,226 @@
+# CI Pipeline for 2D_flat_DeCo
+# Runs on every push and PR
+
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ------------------------------------------------------------
+  # Python 3.12 - Full test suite (TDA compute + API)
+  # ------------------------------------------------------------
+  test-py312:
+    name: Test (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc g++ make cmake \
+            libopenblas-dev liblapack-dev \
+            curl
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+          pip install -e ./backend[dev,runtime]
+
+      - name: Verify ripser
+        run: |
+          python -c "import ripser; print('ripser OK:', ripser.__version__)"
+
+      - name: Run root tests (TDA pipeline, NEMS)
+        run: |
+          pytest tests/ -q --tb=short
+
+      - name: Run backend tests (API, schemas, integration)
+        run: |
+          cd backend
+          pytest tests/ -q --tb=short
+
+      - name: Run chronon_tda tests (research)
+        run: |
+          pytest experiments/chronon_tda/tests/ -v --tb=short
+
+  # ------------------------------------------------------------
+  # Python 3.13 - API only (no TDA compute)
+  # ------------------------------------------------------------
+  test-py313-api:
+    name: Test API (Python 3.13)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install Python dependencies (backend only)
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -e ./backend[dev]
+
+      - name: Run backend tests (API only)
+        run: |
+          cd backend
+          pytest tests/ -q --tb=short -k "not ripser"
+
+  # ------------------------------------------------------------
+  # Lint & Format (ruff)
+  # ------------------------------------------------------------
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Check format (ruff format)
+        run: ruff format --check .
+
+      - name: Check lint (ruff check)
+        run: ruff check .
+
+  # ------------------------------------------------------------
+  # Type check (mypy) - manual gate
+  # ------------------------------------------------------------
+  typecheck:
+    name: Type Check (mypy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install mypy + deps
+        run: |
+          pip install mypy types-requests types-pyyaml
+
+      - name: Run mypy on backend (excludes problematic modules)
+        run: |
+          cd backend
+          mypy --strict --ignore-missing-imports app/ || true
+
+  # ------------------------------------------------------------
+  # Docker Build
+  # ------------------------------------------------------------
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [test-py312]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: false
+          tags: kem-tda-backend:test
+          load: true
+
+      - name: Test health endpoint
+        run: |
+          docker run --rm -d --name test-backend -p 8000:8000 kem-tda-backend:test
+          sleep 10
+          curl -fsS http://localhost:8000/v1/health
+          docker stop test-backend
+
+  # ------------------------------------------------------------
+  # Pre-commit validation
+  # ------------------------------------------------------------
+  precommit:
+    name: Pre-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install pre-commit
+        run: pip install pre-commit
+
+      - name: Run pre-commit
+        run: pre-commit run --all-files
+
+  # ------------------------------------------------------------
+  # Fine-tune dataset validation
+  # ------------------------------------------------------------
+  validate-finetune-data:
+    name: Validate Fine-tune Dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install deps
+        run: pip install numpy
+
+      - name: Validate dataset
+        run: |
+          python scripts/validate_finetune_dataset.py data/kem_tda_instructions_all.jsonl
+
+# ------------------------------------------------------------
+# Summary
+# ------------------------------------------------------------
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
