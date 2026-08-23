@@ -94,7 +94,7 @@
 
 ### P2 Items
 
-- [ ] Tag release in git
+- [x] Tag release in git (`v0.1.1`)
 
 ---
 
