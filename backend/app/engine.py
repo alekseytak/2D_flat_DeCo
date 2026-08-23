@@ -269,7 +269,7 @@ def _generate_anthropic(
     messages: Sequence[ChatMessage],
     temperature: float,
     max_tokens: int,
-) -> tuple[str, int]:
+) -> tuple[str, dict]:
     """Generate response using Anthropic-compatible API (stdlib urllib)."""
     url = f"{settings.ANTHROPIC_API_BASE_URL.rstrip('/')}/v1/messages"
 
@@ -397,7 +397,7 @@ def _generate_gguf(
     temperature: float,
     max_tokens: int,
     model: Any,
-) -> tuple[str, int]:
+) -> tuple[str, dict]:
     """Generate a response using a local GGUF model via llama.cpp."""
     chat_messages = [
         {"role": m.role, "content": m.content}

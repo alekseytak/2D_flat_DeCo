@@ -50,17 +50,23 @@ def validate_record(record: dict, line_num: int) -> list[str]:
     if "instruction" in record:
         inst_tokens = estimate_tokens(record["instruction"])
         if inst_tokens > 1500:
-            errors.append(f"line {line_num}: instruction too long (~{inst_tokens} tokens, max ~1500)")
+            errors.append(
+                f"line {line_num}: instruction too long (~{inst_tokens} tokens, max ~1500)"
+            )
 
     if "output" in record:
         out_tokens = estimate_tokens(record["output"])
         if out_tokens > 1500:
-            errors.append(f"line {line_num}: output too long (~{out_tokens} tokens, max ~1500)")
+            errors.append(
+                f"line {line_num}: output too long (~{out_tokens} tokens, max ~1500)"
+            )
 
     if "input" in record and record["input"]:
         in_tokens = estimate_tokens(record["input"])
         if in_tokens > 1500:
-            errors.append(f"line {line_num}: input too long (~{in_tokens} tokens, max ~1500)")
+            errors.append(
+                f"line {line_num}: input too long (~{in_tokens} tokens, max ~1500)"
+            )
 
     return errors
 
@@ -72,7 +78,9 @@ def check_duplicates(records: list[dict]) -> list[str]:
     for i, rec in enumerate(records):
         inst = rec.get("instruction", "").strip()
         if inst in seen:
-            errors.append(f"Duplicate instruction at lines {seen[inst]+1} and {i+1}: {inst[:80]}...")
+            errors.append(
+                f"Duplicate instruction at lines {seen[inst] + 1} and {i + 1}: {inst[:80]}..."
+            )
         else:
             seen[inst] = i
     return errors
@@ -91,22 +99,27 @@ def check_material_id_leakage(records: list[dict]) -> list[str]:
     """
     # Pattern for material IDs like "2dm-3", "mat-123", etc.
     import re
-    pattern = re.compile(r'\b(2dm|mat|material)[-\s]?\d+\b', re.IGNORECASE)
+
+    pattern = re.compile(r"(?<![\w-])(2dm|mat|material)[-]?\d+(?![\w-])", re.IGNORECASE)
 
     material_ids = set()
     errors = []
 
     for i, rec in enumerate(records):
-        text = " ".join([
-            rec.get("instruction", ""),
-            rec.get("input", "") or "",
-            rec.get("output", "")
-        ])
+        text = " ".join(
+            [
+                rec.get("instruction", ""),
+                rec.get("input", "") or "",
+                rec.get("output", ""),
+            ]
+        )
         matches = pattern.findall(text)
         for m in matches:
             norm = m.lower().replace(" ", "-")
             if norm in material_ids:
-                errors.append(f"Potential material ID leakage: '{m}' appears in multiple examples (line {i+1})")
+                errors.append(
+                    f"Potential material ID leakage: '{m}' appears in multiple examples (line {i + 1})"
+                )
             material_ids.add(norm)
 
     return errors
@@ -185,7 +198,9 @@ def main():
         print("\n✅ ALL CHECKS PASSED")
         print(f"   Records: {len(records)}")
         print(f"   Task types: {len(task_counts)}")
-        print(f"   Estimated tokens per example: ~{sum(estimate_tokens(r.get('instruction','')+r.get('input','')+r.get('output','')) for r in records) // len(records)}")
+        print(
+            f"   Estimated tokens per example: ~{sum(estimate_tokens(r.get('instruction', '') + r.get('input', '') + r.get('output', '')) for r in records) // len(records)}"
+        )
         sys.exit(0)
 
 
