@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -9,9 +9,50 @@ class TdaPipelineRequest(BaseModel):
     material_id: str = Field(..., description="Material identifier")
     geometry_mode: str = Field("montecarlo", description="Geometry generation mode")
     n_points: int = Field(256, description="Number of sample points")
-    backend: str = Field("ripser_cpu", description="TDA backend")
+    backend: Literal["ripser_cpu", "ripser_gpu", "placeholder"] = Field(
+        "ripser_cpu", description="TDA backend"
+    )
     max_radius: float = Field(1.0, description="Maximum radius for persistence diagram")
     max_dimension: int = Field(2, description="Maximum homology dimension")
+
+
+class TdaFeatureItem(BaseModel):
+    """Single TDA feature dict as returned by the pipeline (one per material)."""
+
+    specVersion: str
+    backend: str
+    max_radius: float
+    max_dimension: int
+    pointsCount: int
+    betti0: int
+    betti1: int
+    betti2: int
+    persistencePairs: list[dict[str, Any]]
+    bettiProfile: dict[int, list[int]]
+    stableHoleFeatures: dict[str, float]
+    material_id: str | None = None  # added by pipeline wrapper
+
+
+class NemsScoreItem(BaseModel):
+    """Single NEMS score entry (matches NEMSScores dataclass)."""
+
+    material_id: str
+    source_db: str
+    s_flat: float
+    s_betti: float
+    s_t2: float
+    s_kem_decogerenc: float
+    nems: float
+
+
+class FlatnessKpiItem(BaseModel):
+    """Single Flatness KPI entry (matches FlatnessKPI dataclass)."""
+
+    structureId: str
+    kagomeFlag: bool
+    flatnessScoreApprox: float
+    specVersion: str
+    notes: str
 
 
 class TdaPipelineResponse(BaseModel):
@@ -20,20 +61,16 @@ class TdaPipelineResponse(BaseModel):
     geometry_mode: str = Field(..., description="Geometry generation mode used")
     n_points: int = Field(..., description="Number of sample points used")
     backend: str = Field(..., description="TDA backend used")
-    # Runtime contract (see unda_kem_materials_lab/pipeline.py:run_full_pipeline):
-    # always a LIST of feature dicts, even in single-material mode
-    # (pipeline wraps the single feature dict in a one-element list).
-    tda_features: list[dict[str, Any]] | None = Field(
+    # Always a LIST of TdaFeatureItem, even in single-material mode
+    tda_features: list[TdaFeatureItem] | None = Field(
         None, description="Topological data analysis features (list of feature dicts)"
     )
-    # Always a list of NEMSScores.asdict() items
-    # (keys: material_id, source_db, s_flat, s_betti, s_t2, s_kem_decogerenc, nems).
-    nems: list[dict[str, Any]] | None = Field(
+    # Always a list of NemsScoreItem
+    nems: list[NemsScoreItem] | None = Field(
         None, description="NEMS output (list of score dicts)"
     )
-    # Always a list of FlatnessKPI dicts
-    # (keys: specVersion, structureId, kagomeFlag, flatnessScoreApprox, notes).
-    flatness_kpi: list[dict[str, Any]] | None = Field(
+    # Always a list of FlatnessKpiItem
+    flatness_kpi: list[FlatnessKpiItem] | None = Field(
         None, description="Flatness KPI metrics (list of KPI dicts)"
     )
     quantum_bundle: dict[str, Any] | None = Field(

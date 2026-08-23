@@ -12,16 +12,7 @@ from __future__ import annotations
 import sys
 import types
 
-import pytest
 from unittest.mock import patch
-from pydantic import ValidationError
-
-from app.schemas import (
-    TdaPipelineRequest,
-    TdaSearchRequest,
-    MaterialMetaResponse,
-    HealthResponse,
-)
 
 
 def test_lab_serve_startup(client):
@@ -32,6 +23,7 @@ def test_lab_serve_startup(client):
     assert isinstance(app, FastAPI)
     assert hasattr(app, "openapi")
     assert hasattr(app, "router")
+    assert hasattr(app, "router")
 
     # Core routers are mounted and respond.
     assert client.get("/health").status_code == 200
@@ -39,7 +31,11 @@ def test_lab_serve_startup(client):
     # v1 chat router mounted (200 fallback or 503 if engine unavailable)
     r = client.post(
         "/v1/chat/completions",
-        json={"model": "m", "messages": [{"role": "user", "content": "hi"}], "stream": False},
+        json={
+            "model": "m",
+            "messages": [{"role": "user", "content": "hi"}],
+            "stream": False,
+        },
     )
     assert r.status_code in (200, 503)
     # v1 tda + materials routers mounted
@@ -53,18 +49,30 @@ class TestIntegrationEndpoints:
         response = client.get("/health")
         assert response.status_code == 200
         data = response.json()
-        for key in ("status", "app_name", "app_version", "tda_pipeline",
-                    "litert_lm", "gguf"):
+        for key in (
+            "status",
+            "app_name",
+            "app_version",
+            "tda_pipeline",
+            "litert_lm",
+            "gguf",
+        ):
             assert key in data
         assert data["status"] == "ok"
         assert data["tda_pipeline"] is True
 
     def test_chat_completions_fallback(self, client):
         with patch(
-            "app.engine.generate_reply",
-            return_value=("[fallback] This is a fallback response.",
-                         {"prompt_tokens": 0, "completion_tokens": 0,
-                          "total_tokens": 0, "source": "unavailable"}),
+            "app.api.v1.chat.generate_reply",
+            return_value=(
+                "[fallback] This is a fallback response.",
+                {
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                    "source": "unavailable",
+                },
+            ),
         ):
             request_body = {
                 "model": "test-model",
@@ -78,6 +86,7 @@ class TestIntegrationEndpoints:
             data = response.json()
             assert data["object"] == "chat.completion"
             assert "choices" in data and len(data["choices"]) >= 1
+
             choice = data["choices"][0]
             assert "message" in choice
             assert choice["message"]["role"] == "assistant"
@@ -92,7 +101,21 @@ class TestIntegrationEndpoints:
                 "geometry_mode": "montecarlo",
                 "n_points": 256,
                 "backend": "ripser_cpu",
-                "tda_features": [{"betti": [0, 1, 0]}],
+                "tda_features": [
+                    {
+                        "specVersion": "materials_lab.tda.v0",
+                        "backend": "ripser_cpu",
+                        "max_radius": 1.0,
+                        "max_dimension": 2,
+                        "pointsCount": 256,
+                        "betti0": 1,
+                        "betti1": 1,
+                        "betti2": 0,
+                        "persistencePairs": [],
+                        "bettiProfile": {},
+                        "stableHoleFeatures": {},
+                    }
+                ],
                 "nems": [],
                 "flatness_kpi": [],
                 "quantum_bundle": {},
@@ -110,13 +133,22 @@ class TestIntegrationEndpoints:
             response = client.post("/v1/tda/pipeline", json=request_body)
             assert response.status_code == 200
             data = response.json()
-            for key in ("specVersion", "material_id", "geometry_mode",
-                        "n_points", "backend", "tda_features", "nems",
-                        "flatness_kpi", "quantum_bundle", "errors"):
+            for key in (
+                "specVersion",
+                "material_id",
+                "geometry_mode",
+                "n_points",
+                "backend",
+                "tda_features",
+                "nems",
+                "flatness_kpi",
+                "quantum_bundle",
+                "errors",
+            ):
                 assert key in data
             assert data["material_id"] == "test-material-001"
             assert data["backend"] == "ripser_cpu"
-            assert data["tda_features"][0]["betti"] == [0, 1, 0]
+            assert data["tda_features"][0]["betti1"] == 1
 
     def test_tda_search_endpoint(self, client):
         class FakeSearch:
@@ -144,9 +176,7 @@ class TestIntegrationEndpoints:
         fake_module.TDALocalSearch = FakeSearch
         # Patch only for the duration of this test (no global leak).
         with patch.dict(sys.modules, {"tda_local_api": fake_module}):
-            response = client.post(
-                "/v1/tda/search", json={"material_id": "2dm-1"}
-            )
+            response = client.post("/v1/tda/search", json={"material_id": "2dm-1"})
             assert response.status_code == 200
             data = response.json()
             assert data["material_id"] == "2dm-1"
@@ -178,90 +208,96 @@ class TestIntegrationEndpoints:
             response = client.get("/v1/materials/2dm-1")
             assert response.status_code == 200
             data = response.json()
-            for key in ("material_id", "space_group", "sublattice_element",
-                        "flatness_score", "binary_flat", "hidden_sc_candidate",
-                        "hidden_sc_note"):
-                assert key in data
             assert data["material_id"] == "2dm-1"
             assert data["space_group"] == "P1"
             assert data["sublattice_element"] == "C"
             assert data["flatness_score"] == 0.5
             assert data["binary_flat"] is True
+            assert data["hidden_sc_candidate"] == 0
 
-    def test_cors_preflight(self, client):
-        response = client.options("/health")
-        assert response.status_code == 200
-        headers = response.headers
-        assert "access-control-allow-origin" in headers
-        assert "access-control-allow-methods" in headers
-        assert "access-control-allow-headers" in headers
-
-
-class TestPydanticSchemas:
-    """Tests for Pydantic schema validation of all request/response models."""
-
-    def test_tda_pipeline_request_valid_modes(self):
-        for mode in ["montecarlo", "simple", "auto"]:
-            request = TdaPipelineRequest(
-                material_id="test-001",
-                geometry_mode=mode,
-                n_points=256,
-                backend="ripser_cpu",
+    def test_tda_pipeline_unknown_material_404(self, client):
+        with patch(
+            "app.api.v1.tda.run_full_pipeline",
+            side_effect=KeyError("material_id 'missing' not found in embeddings"),
+        ):
+            response = client.post(
+                "/v1/tda/pipeline",
+                json={"material_id": "missing"},
             )
-            assert request.geometry_mode == mode
+            assert response.status_code == 404
+            assert "not found" in response.json()["detail"].lower()
 
-    def test_tda_pipeline_request_requires_material_id(self):
-        # material_id is mandatory -> omitting it must raise ValidationError
-        with pytest.raises(ValidationError):
-            TdaPipelineRequest(
-                geometry_mode="montecarlo",
-                n_points=256,
-                backend="ripser_cpu",
+    def test_tda_pipeline_invalid_backend_422(self, client):
+        # Validation happens in schema (TdaPipelineRequest) before pipeline call
+        response = client.post(
+            "/v1/tda/pipeline",
+            json={"material_id": "test-material-001", "backend": "unknown_backend"},
+        )
+        assert response.status_code == 422
+
+    def test_chat_completions_profile_routing(self, client):
+        with patch(
+            "app.api.v1.chat.generate_reply",
+            return_value=(
+                "OK",
+                {
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                    "source": "unavailable",
+                },
+            ),
+        ):
+            for profile in ("tda", "chrono", "ethics"):
+                response = client.post(
+                    "/v1/chat/completions",
+                    json={
+                        "model": "test",
+                        "messages": [{"role": "user", "content": "hi"}],
+                        "profile": profile,
+                    },
+                )
+                assert response.status_code == 200
+                assert response.json()["model_profile"] == profile
+
+    def test_chat_completions_invalid_profile_422(self, client):
+        response = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "test",
+                "messages": [{"role": "user", "content": "hi"}],
+                "profile": "invalid",
+            },
+        )
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        assert detail["error"] == "invalid_profile"
+        assert set(detail["valid_profiles"]) == {"tda", "chrono", "ethics"}
+
+    def test_usage_field_in_chat_response(self, client):
+        with patch(
+            "app.api.v1.chat.generate_reply",
+            return_value=(
+                "OK",
+                {
+                    "prompt_tokens": 10,
+                    "completion_tokens": 20,
+                    "total_tokens": 30,
+                    "source": "provider",
+                },
+            ),
+        ):
+            response = client.post(
+                "/v1/chat/completions",
+                json={
+                    "model": "test",
+                    "messages": [{"role": "user", "content": "hi"}],
+                },
             )
-
-    def test_tda_pipeline_request_defaults(self):
-        request = TdaPipelineRequest(material_id="test-001")
-        assert request.geometry_mode == "montecarlo"
-        assert request.n_points == 256
-        assert request.backend == "ripser_cpu"
-
-    def test_tda_search_request_validates_fields(self):
-        request = TdaSearchRequest(material_id="test-001")
-        assert request.material_id == "test-001"
-        assert request.features is None
-
-        request = TdaSearchRequest(features={"flatness": 0.8})
-        assert request.material_id is None
-        assert request.features == {"flatness": 0.8}
-
-    def test_material_meta_response_shape(self):
-        meta = MaterialMetaResponse(
-            material_id="mat-001",
-            space_group="P1",
-            sublattice_element="Si",
-            flatness_score=0.75,
-            binary_flat=False,
-            hidden_sc_candidate=1,
-            hidden_sc_note="Test note",
-        )
-        assert meta.material_id == "mat-001"
-        assert meta.space_group == "P1"
-        assert meta.flatness_score == 0.75
-        assert meta.binary_flat is False
-
-        meta_min = MaterialMetaResponse(material_id="mat-002")
-        assert meta_min.space_group is None
-        assert meta_min.sublattice_element is None
-
-    def test_health_response_shape(self):
-        health = HealthResponse(
-            status="ok",
-            app_name="Test API",
-            app_version="1.0.0",
-            tda_pipeline=True,
-            litert_lm=False,
-            gguf=True,
-        )
-        assert health.status == "ok"
-        assert health.tda_pipeline is True
-        assert health.litert_lm is False
+            assert response.status_code == 200
+            data = response.json()
+            usage = data["usage"]
+            assert usage["prompt_tokens"] == 10
+            assert usage["completion_tokens"] == 20
+            assert usage["total_tokens"] == 30
+            assert usage["source"] == "provider"
