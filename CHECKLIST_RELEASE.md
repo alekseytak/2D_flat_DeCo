@@ -7,7 +7,7 @@
 
 ## Preflight
 
-- [x] All tests pass (152 tests: 87 backend + 43 root + 22 chronon_tda)
+- [x] All tests pass (151 tests: 86 backend + 43 root + 22 chronon_tda)
 - [x] No uncommitted secrets / model binaries / absolute paths
 - [x] `.env.example` complete with all new config vars
 - [x] `.dockerignore` excludes venv, .git, models, large data
@@ -62,6 +62,14 @@
 - [x] `docs/tda_explainability.md` — Explainability contract
 - [x] `docs/chronon_tda_research_protocol.md` — Research protocol
 - [x] `docs/finetune_data_contract.md` — Fine-tune data spec
+- [x] `README.md` — Badges, mermaid diagrams, architecture, CLI reference
+
+## CI/CD
+
+- [x] GitHub Actions (`ci.yml`) with Python 3.12/3.13 matrix
+- [x] Lint job (ruff)
+- [x] Docker build job
+- [x] Dependabot enabled
 
 ## Rollback
 
@@ -72,31 +80,29 @@
 
 ---
 
-## P0 Blockers (Must Fix Before Release)
+## Remaining Items
 
-- [ ] **Create Python 3.12 venv** — `backend/.venv_py312` and `.venv_py312` with `ripser`
-- [ ] **Deduplicate fine-tune dataset** — 13 duplicate instructions in `data/kem_tda_instructions_all.jsonl`
+### P0 Blockers
 
-## P1 Items (Should Fix)
+- [ ] **Create Python 3.12 venv locally** — requires sudo (`docs/ENV_SETUP.md`); CI uses 3.12 successfully
 
-- [ ] Add CI/CD (GitHub Actions with Python 3.12 matrix)
+### P1 Items
+
 - [ ] Fix `engine.py` return type inconsistency (`tuple[str, int]` vs `tuple[str, dict]`)
 - [ ] Extract `geometry.py` magic constants to named module-level constants
 - [ ] Refine material ID leakage pattern in fine-tune validator
 
-## P2 Items (Nice to Have)
+### P2 Items
 
-- [ ] Add CHANGELOG.md (done) and verify completeness
-- [ ] Verify all docs render correctly
 - [ ] Tag release in git
 
 ---
 
 ## Sign-off
 
-- [ ] Architecture review: **APPROVE** (see `raw/final_architecture_review.md`)
-- [ ] Regression report: **PASS** (see `raw/full_regression_report.md`)
-- [ ] Handoff doc: **READY** (see `HANDOFF_NEXT_SESSION.md`)
+- [x] Architecture review: **APPROVE** (see `raw/final_architecture_review.md`)
+- [x] Regression report: **PASS** (see `raw/full_regression_report.md`)
+- [x] Handoff doc: **READY** (see `HANDOFF_NEXT_SESSION.md`)
 
 ---
 
