@@ -35,6 +35,42 @@ python materials_lab_cli.py lab run-tda \
 | `--max-radius` | `1.0` | Maximum persistence radius. |
 | `--max-dimension` | `2` | Maximum homology dimension. |
 
+#### Graphene smoke run
+
+The bundled 2dmatpedia export identifies elemental graphene as `2dm-578`
+(`formula=C`, space group 191). Run it from the repository root:
+
+```bash
+source .venv/bin/activate
+python materials_lab_cli.py lab run-tda \
+  --material-id 2dm-578 \
+  --geometry-mode montecarlo \
+  --output data/tda/graphene-2dm-578.json
+```
+
+`--geometry-mode` is accepted as a compatibility alias for the canonical
+`--tda-geometry` flag. The JSON contains `tda_features`, including
+`betti0`, `betti1`, `betti2`, `bettiProfile`, and persistence pairs. These
+numbers describe the generated embedding point cloud, not a proof of the
+physical topology of graphene's crystal. In the audited default run,
+`geometry_mode=montecarlo`, `backend=ripser_cpu`, and the terminal profile
+values are `betti0=betti1=betti2=0`; inspect `bettiProfile` and persistence
+intervals for the scale-dependent result.
+
+### Audit notes (2026-08-26)
+
+- The README used `--geometry-mode`, but the parser only accepted
+  `--tda-geometry`; the compatibility alias above removes this first-run
+  failure.
+- The original pipeline source had an ID collision: `2dm-578` referred to
+  BaI2 in `tda_6500_materials_with_hidden_sc.csv`, while 2dmatpedia records
+  identify `2dm-578` as elemental C. The pipeline now reads the canonical
+  `tda_6500_materials_2dmatpedia_with_zm.csv` export and marks the source as
+  `2dmatpedia`.
+- The pipeline and full test suite completed successfully after the fix:
+  `151 passed, 1 skipped, 1 xfailed`. KPI and NEMS values remain the existing
+  deterministic approximations documented elsewhere in this reference.
+
 ### `lab compute-embeddings`
 
 Compute or load embeddings (Phase A stub).

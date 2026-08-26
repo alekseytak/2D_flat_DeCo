@@ -5,6 +5,8 @@ import traceback
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
+import pandas as pd
+
 from unda_kem_materials_lab.embeddings.material_embeddings_io import (
     load_material_embeddings,
 )
@@ -88,9 +90,21 @@ def run_full_pipeline(
         ``message`` and ``traceback``.
     """
     try:
-        records = load_material_embeddings(
-            path=Path(__file__).resolve().parent.parent / "data" / "stable" / "tda_6500_materials_with_hidden_sc.csv"
+        # Use the 2dmatpedia export as the canonical identity/embedding source.
+        # The similarly named ``tda_6500_materials_with_hidden_sc.csv`` contains
+        # an ID collision (2dm-578 is BaI2 there, while the raw 2dmatpedia
+        # record identifies 2dm-578 as elemental C).  Keeping the latter as the
+        # pipeline source silently labels a graphene run as BaI2.
+        canonical_path = (
+            Path(__file__).resolve().parent.parent
+            / "data"
+            / "stable"
+            / "tda_6500_materials_2dmatpedia_with_zm.csv"
         )
+        canonical = pd.read_csv(canonical_path)
+        canonical["source_db"] = "2dmatpedia"
+        canonical["S_flat"] = 0.0
+        records = load_material_embeddings(dataframe=canonical)
         record = next((r for r in records if r.material_id == material_id), None)
         if record is None:
             raise KeyError(f"material_id '{material_id}' not found in embeddings")
@@ -140,14 +154,10 @@ def run_full_pipeline(
         if kpi_items is None:
             if compute_all:
                 # Global mode: compute KPI for all materials
-                structures_input = [
-                    {"structureId": r.material_id} for r in records
-                ]
+                structures_input = [{"structureId": r.material_id} for r in records]
             else:
                 # Single-material mode: compute KPI only for the target material
-                structures_input = [
-                    {"structureId": record.material_id}
-                ]
+                structures_input = [{"structureId": record.material_id}]
             kpi_results = compute_flatness_kpi_for_structures(structures_input)
             kpi_items = kpi_results
         else:

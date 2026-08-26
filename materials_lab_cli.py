@@ -15,7 +15,9 @@ from unda_kem_materials_lab.embeddings.material_embeddings_io import (
     material_embeddings_to_dataframe,
 )
 from unda_kem_materials_lab.nems.scores import compute_nems_for_all_materials
-from unda_kem_materials_lab.phase_c.flatness_kpi import compute_flatness_kpi_for_structures
+from unda_kem_materials_lab.phase_c.flatness_kpi import (
+    compute_flatness_kpi_for_structures,
+)
 from unda_kem_materials_lab.phase_c.quantum_bundle_export import export_quantum_bundle
 from unda_kem_materials_lab.pipeline import run_full_pipeline
 
@@ -32,7 +34,10 @@ def _cmd_compute_embeddings(args: argparse.Namespace) -> int:
     output_path = args.output
 
     if input_path is None:
-        print("ERROR: `lab compute-embeddings` requires --input (CSV/parquet).", file=sys.stderr)
+        print(
+            "ERROR: `lab compute-embeddings` requires --input (CSV/parquet).",
+            file=sys.stderr,
+        )
         return 2
     if output_path is None:
         print("ERROR: `lab compute-embeddings` requires --output.", file=sys.stderr)
@@ -42,7 +47,10 @@ def _cmd_compute_embeddings(args: argparse.Namespace) -> int:
     try:
         records = load_material_embeddings(path=input_path)
     except Exception as e:
-        print(f"ERROR: Failed to load embeddings from {input_path!s}: {e}", file=sys.stderr)
+        print(
+            f"ERROR: Failed to load embeddings from {input_path!s}: {e}",
+            file=sys.stderr,
+        )
         return 3
 
     if not records:
@@ -73,7 +81,10 @@ def _material_points_from_record(z_m: np.ndarray, n_points: int = 64) -> np.ndar
     basis = z[:dim] if z.size >= dim else np.pad(z, (0, dim - z.size), mode="constant")
     pts = np.zeros((n_points, dim), dtype=float)
     for d in range(dim):
-        pts[:, d] = np.sin(2.0 * np.pi * (t + 0.07 * (d + 1))) * basis[d] + (0.5 * (d + 1)) * z.mean()
+        pts[:, d] = (
+            np.sin(2.0 * np.pi * (t + 0.07 * (d + 1))) * basis[d]
+            + (0.5 * (d + 1)) * z.mean()
+        )
     # Add tiny deterministic drift based on mean to avoid identical points
     pts += 1e-6 * np.arange(n_points, dtype=float)[:, None]
     return pts
@@ -89,10 +100,15 @@ def _cmd_run_tda(args: argparse.Namespace) -> int:
     max_dimension = int(args.max_dimension)
 
     if "--input" in sys.argv and material_id is not None:
-        print("WARNING: --input is deprecated for `lab run-tda`, use --material-id instead.", file=sys.stderr)
+        print(
+            "WARNING: --input is deprecated for `lab run-tda`, use --material-id instead.",
+            file=sys.stderr,
+        )
 
     if material_id is None or output_path is None:
-        print("ERROR: `lab run-tda` requires --material-id and --output.", file=sys.stderr)
+        print(
+            "ERROR: `lab run-tda` requires --material-id and --output.", file=sys.stderr
+        )
         return 2
     if max_radius <= 0:
         print("ERROR: `--max-radius` must be > 0.", file=sys.stderr)
@@ -111,7 +127,10 @@ def _cmd_run_tda(args: argparse.Namespace) -> int:
             max_dimension=max_dimension,
         )
     except Exception as e:
-        print(f"ERROR: Pipeline failed for material_id={material_id!r}: {e}", file=sys.stderr)
+        print(
+            f"ERROR: Pipeline failed for material_id={material_id!r}: {e}",
+            file=sys.stderr,
+        )
         return 4
 
     out = Path(output_path)
@@ -126,7 +145,10 @@ def _cmd_compute_nems(args: argparse.Namespace) -> int:
     output_path = args.output
 
     if input_tda_path is None or output_path is None:
-        print("ERROR: `lab compute-nems` requires --input-tda and --output.", file=sys.stderr)
+        print(
+            "ERROR: `lab compute-nems` requires --input-tda and --output.",
+            file=sys.stderr,
+        )
         return 2
 
     in_path = Path(input_tda_path)
@@ -147,10 +169,14 @@ def _cmd_compute_nems(args: argparse.Namespace) -> int:
     materials: List[Dict[str, Any]] = []
     for i, item in enumerate(payload):
         if not isinstance(item, dict):
-            print(f"ERROR: TDA payload item {i} must be an object/dict.", file=sys.stderr)
+            print(
+                f"ERROR: TDA payload item {i} must be an object/dict.", file=sys.stderr
+            )
             return 4
         if "material_id" not in item:
-            print(f"ERROR: TDA payload item {i} missing 'material_id'.", file=sys.stderr)
+            print(
+                f"ERROR: TDA payload item {i} missing 'material_id'.", file=sys.stderr
+            )
             return 4
 
         materials.append(
@@ -168,7 +194,10 @@ def _cmd_compute_nems(args: argparse.Namespace) -> int:
     scores = compute_nems_for_all_materials(materials)
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps([s.__dict__ for s in scores], ensure_ascii=False, indent=2), encoding="utf-8")
+    out.write_text(
+        json.dumps([s.__dict__ for s in scores], ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
     print(f"NEMS placeholder scores written to: {out}")
     return 0
 
@@ -185,7 +214,10 @@ def _cmd_load_2d_structures(args: argparse.Namespace) -> int:
     output_path = args.output
 
     if input_path is None or output_path is None:
-        print("ERROR: `lab load-2d-structures` requires --input and --output.", file=sys.stderr)
+        print(
+            "ERROR: `lab load-2d-structures` requires --input and --output.",
+            file=sys.stderr,
+        )
         return 2
 
     try:
@@ -195,7 +227,9 @@ def _cmd_load_2d_structures(args: argparse.Namespace) -> int:
         return 3
 
     if not isinstance(payload, list):
-        print("ERROR: --input must be a JSON list of structure objects.", file=sys.stderr)
+        print(
+            "ERROR: --input must be a JSON list of structure objects.", file=sys.stderr
+        )
         return 3
 
     normalized: List[Dict[str, Any]] = []
@@ -204,7 +238,10 @@ def _cmd_load_2d_structures(args: argparse.Namespace) -> int:
             print(f"ERROR: structures[{i}] must be an object/dict.", file=sys.stderr)
             return 4
         if "structureId" not in item:
-            print(f"ERROR: structures[{i}] missing required key 'structureId'.", file=sys.stderr)
+            print(
+                f"ERROR: structures[{i}] missing required key 'structureId'.",
+                file=sys.stderr,
+            )
             return 4
 
         normalized.append(
@@ -217,7 +254,9 @@ def _cmd_load_2d_structures(args: argparse.Namespace) -> int:
 
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(normalized, ensure_ascii=False, indent=2), encoding="utf-8")
+    out.write_text(
+        json.dumps(normalized, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(f"2D structures normalized/written to: {out}")
     return 0
 
@@ -227,7 +266,10 @@ def _cmd_compute_flatness_kpi(args: argparse.Namespace) -> int:
     output_path = args.output
 
     if input_path is None or output_path is None:
-        print("ERROR: `lab compute-flatness-kpi` requires --input and --output.", file=sys.stderr)
+        print(
+            "ERROR: `lab compute-flatness-kpi` requires --input and --output.",
+            file=sys.stderr,
+        )
         return 2
 
     try:
@@ -248,7 +290,9 @@ def _cmd_compute_flatness_kpi(args: argparse.Namespace) -> int:
 
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(kpi_items, ensure_ascii=False, indent=2), encoding="utf-8")
+    out.write_text(
+        json.dumps(kpi_items, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(f"Flatness KPI written to: {out}")
     return 0
 
@@ -259,7 +303,12 @@ def _cmd_export_quantum_bundle(args: argparse.Namespace) -> int:
     input_kpi = args.input_kpi
     output_path = args.output
 
-    if input_tda is None or input_nems is None or input_kpi is None or output_path is None:
+    if (
+        input_tda is None
+        or input_nems is None
+        or input_kpi is None
+        or output_path is None
+    ):
         print(
             "ERROR: `lab export-quantum-bundle` requires --input-tda, --input-nems, --input-kpi and --output.",
             file=sys.stderr,
@@ -279,7 +328,11 @@ def _cmd_export_quantum_bundle(args: argparse.Namespace) -> int:
     # - ensure `specVersion` is present for exporter contract validation
     if isinstance(kpi_items, list):
         for i, item in enumerate(kpi_items):
-            if isinstance(item, dict) and "structureId" not in item and "materialId" in item:
+            if (
+                isinstance(item, dict)
+                and "structureId" not in item
+                and "materialId" in item
+            ):
                 kpi_items[i] = dict(item)
                 kpi_items[i]["structureId"] = item["materialId"]
 
@@ -296,11 +349,18 @@ def _cmd_export_quantum_bundle(args: argparse.Namespace) -> int:
     # NEMS can be:
     # - list of NEMS score items
     # - export-json wrapper: {"schema": "...", "items": [...]}
-    if isinstance(nems_items, dict) and "items" in nems_items and isinstance(nems_items["items"], list):
+    if (
+        isinstance(nems_items, dict)
+        and "items" in nems_items
+        and isinstance(nems_items["items"], list)
+    ):
         nems_items = nems_items["items"]
 
     if not isinstance(nems_items, list):
-        print("ERROR: --input-nems must be a JSON list of NEMS items or an export wrapper.", file=sys.stderr)
+        print(
+            "ERROR: --input-nems must be a JSON list of NEMS items or an export wrapper.",
+            file=sys.stderr,
+        )
         return 4
 
     try:
@@ -337,7 +397,10 @@ def _cmd_export_json(args: argparse.Namespace) -> int:
     output_path = args.output
 
     if input_scores is None or output_path is None:
-        print("ERROR: `lab export-json` requires --input-scores and --output.", file=sys.stderr)
+        print(
+            "ERROR: `lab export-json` requires --input-scores and --output.",
+            file=sys.stderr,
+        )
         return 2
 
     in_path = Path(input_scores)
@@ -390,7 +453,10 @@ def _find_llama_cli() -> Optional[str]:
         "llama-cli",
     ]
     for c in candidates:
-        if Path(c).exists() or subprocess.run(["which", c], capture_output=True).returncode == 0:
+        if (
+            Path(c).exists()
+            or subprocess.run(["which", c], capture_output=True).returncode == 0
+        ):
             return c
     return None
 
@@ -418,6 +484,7 @@ def _cmd_chat(args: argparse.Namespace) -> int:
     # Try llama-cpp-python first
     try:
         from llama_cpp import Llama
+
         print("Using llama-cpp-python...")
         llm = Llama(
             model_path=model_path,
@@ -425,12 +492,11 @@ def _cmd_chat(args: argparse.Namespace) -> int:
             n_gpu_layers=0,
             verbose=False,
         )
-        
+
         if server_mode:
             # Simple HTTP server mode
             from http.server import HTTPServer, BaseHTTPRequestHandler
-            import urllib.parse
-            
+
             class Handler(BaseHTTPRequestHandler):
                 def do_GET(self):
                     if self.path == "/":
@@ -438,7 +504,12 @@ def _cmd_chat(args: argparse.Namespace) -> int:
                         self.send_header("Content-type", "text/html; charset=utf-8")
                         self.end_headers()
                         # Serve chat UI from template file
-                        template_path = Path(__file__).resolve().parent / "backend" / "templates" / "chat_gguf.html"
+                        template_path = (
+                            Path(__file__).resolve().parent
+                            / "backend"
+                            / "templates"
+                            / "chat_gguf.html"
+                        )
                         if template_path.exists():
                             self.wfile.write(template_path.read_bytes())
                         else:
@@ -446,84 +517,123 @@ def _cmd_chat(args: argparse.Namespace) -> int:
                         return
                     self.send_response(404)
                     self.end_headers()
-            
+
                 def do_POST(self):
                     if self.path == "/chat":
-                        length = int(self.headers.get('Content-Length', 0))
+                        length = int(self.headers.get("Content-Length", 0))
                         body = self.rfile.read(length).decode()
                         data = json.loads(body)
-                        prompt = data.get('prompt', '')
-                        
+                        prompt = data.get("prompt", "")
+
                         # Gemma-3 chat template
                         full_prompt = f"<start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n"
-                        
-                        out = llm(full_prompt, max_tokens=n_tokens, temperature=temp, stop=["<end_of_turn>", "<start_of_turn>"], echo=False)
-                        response = out['choices'][0]['text'].strip()
-                        
+
+                        out = llm(
+                            full_prompt,
+                            max_tokens=n_tokens,
+                            temperature=temp,
+                            stop=["<end_of_turn>", "<start_of_turn>"],
+                            echo=False,
+                        )
+                        response = out["choices"][0]["text"].strip()
+
                         self.send_response(200)
-                        self.send_header("Content-type", "application/json; charset=utf-8")
+                        self.send_header(
+                            "Content-type", "application/json; charset=utf-8"
+                        )
                         self.end_headers()
-                        self.wfile.write(json.dumps({"response": response}, ensure_ascii=False).encode())
+                        self.wfile.write(
+                            json.dumps(
+                                {"response": response}, ensure_ascii=False
+                            ).encode()
+                        )
                         return
                     self.send_response(404)
                     self.end_headers()
-            
+
                 def log_message(self, format, *args):
                     pass
-            
-            server = HTTPServer(('', port), Handler)
+
+            server = HTTPServer(("", port), Handler)
             print(f"Server running at http://localhost:{port}")
             server.serve_forever()
-        
+
         else:
             # CLI mode
             if not prompt:
                 print("ERROR: --prompt required in CLI mode", file=sys.stderr)
                 return 2
-            
-            full_prompt = f"<start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n"
-            out = llm(full_prompt, max_tokens=n_tokens, temperature=temp, stop=["<end_of_turn>", "<start_of_turn>"], echo=False)
-            print(out['choices'][0]['text'].strip())
-        
+
+            full_prompt = (
+                f"<start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n"
+            )
+            out = llm(
+                full_prompt,
+                max_tokens=n_tokens,
+                temperature=temp,
+                stop=["<end_of_turn>", "<start_of_turn>"],
+                echo=False,
+            )
+            print(out["choices"][0]["text"].strip())
+
         return 0
-        
+
     except ImportError:
         pass  # Fall back to CLI binary
-    
+
     # Fallback to llama.cpp binary
     cli = _find_llama_cli()
     if not cli:
-        print("ERROR: Neither llama-cpp-python nor llama.cpp binary found.", file=sys.stderr)
-        print("Install: pip install llama-cpp-python  OR  build llama.cpp", file=sys.stderr)
+        print(
+            "ERROR: Neither llama-cpp-python nor llama.cpp binary found.",
+            file=sys.stderr,
+        )
+        print(
+            "Install: pip install llama-cpp-python  OR  build llama.cpp",
+            file=sys.stderr,
+        )
         return 3
-    
+
     print(f"Using llama.cpp binary: {cli}")
-    
+
     if server_mode:
-        print("HTTP server mode not supported with llama.cpp binary. Install llama-cpp-python.", file=sys.stderr)
+        print(
+            "HTTP server mode not supported with llama.cpp binary. Install llama-cpp-python.",
+            file=sys.stderr,
+        )
         return 3
-    
+
     if not prompt:
         print("ERROR: --prompt required", file=sys.stderr)
         return 2
-    
+
     # Gemma-3 chat template
     full_prompt = f"<start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n"
-    
-    cmd = [cli, "-m", model_path, "-p", full_prompt, "-n", str(n_tokens), "--temp", str(temp)]
+
+    cmd = [
+        cli,
+        "-m",
+        model_path,
+        "-p",
+        full_prompt,
+        "-n",
+        str(n_tokens),
+        "--temp",
+        str(temp),
+    ]
     result = subprocess.run(cmd, capture_output=True, text=True)
-    
+
     if result.returncode != 0:
         print(f"ERROR: {result.stderr}", file=sys.stderr)
         return result.returncode
-    
+
     # Extract model response (after the prompt)
     output = result.stdout
     if "<start_of_turn>model\n" in output:
         output = output.split("<start_of_turn>model\n")[-1]
     if "<end_of_turn>" in output:
         output = output.split("<end_of_turn>")[0]
-    
+
     print(output.strip())
     return 0
 
@@ -531,6 +641,7 @@ def _cmd_chat(args: argparse.Namespace) -> int:
 def _cmd_chat_litertlm(args: argparse.Namespace) -> int:
     """Chat using the LiteRT-LM backend (FastAPI generate_reply)."""
     import sys
+
     sys.path.insert(0, str(Path(__file__).resolve().parent / "backend"))
 
     try:
@@ -538,17 +649,21 @@ def _cmd_chat_litertlm(args: argparse.Namespace) -> int:
         from app.models import ChatMessage
     except ImportError as exc:
         print(f"ERROR: Cannot import LiteRT-LM backend: {exc}", file=sys.stderr)
-        print("Ensure the backend package is importable and litert-lm-api is installed.", file=sys.stderr)
+        print(
+            "Ensure the backend package is importable and litert-lm-api is installed.",
+            file=sys.stderr,
+        )
         return 3
 
     prompt = args.prompt
     n_tokens = args.n_tokens
     temp = args.temp
     server_mode = args.server
-    port = args.port
-
     if server_mode:
-        print("ERROR: Server mode with litertlm backend is not supported in CLI.", file=sys.stderr)
+        print(
+            "ERROR: Server mode with litertlm backend is not supported in CLI.",
+            file=sys.stderr,
+        )
         print("Use `lab serve` to start the FastAPI server instead.", file=sys.stderr)
         return 3
 
@@ -558,7 +673,9 @@ def _cmd_chat_litertlm(args: argparse.Namespace) -> int:
 
     messages = [ChatMessage(role="user", content=prompt)]
     try:
-        text, tokens_used = generate_reply(messages=messages, temperature=temp, max_tokens=n_tokens)
+        text, tokens_used = generate_reply(
+            messages=messages, temperature=temp, max_tokens=n_tokens
+        )
     except Exception as exc:
         print(f"ERROR: Generation failed: {exc}", file=sys.stderr)
         return 4
@@ -573,10 +690,14 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     litertlm_path = os.environ.get("KEM_LITERTLM_PATH", "")
 
     cmd = [
-        sys.executable, "-m", "uvicorn",
+        sys.executable,
+        "-m",
+        "uvicorn",
         "backend.app.main:app",
-        "--host", host,
-        "--port", str(port),
+        "--host",
+        host,
+        "--port",
+        str(port),
     ]
 
     print(f"Starting KEM/TDA Chat API on http://{host}:{port}")
@@ -590,22 +711,41 @@ def _cmd_serve(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="materials_lab_cli", description="Unda/KEM Materials Lab CLI (Phase A stubs).")
+    p = argparse.ArgumentParser(
+        prog="materials_lab_cli",
+        description="Unda/KEM Materials Lab CLI (Phase A stubs).",
+    )
     sub = p.add_subparsers(dest="cmd", required=True)
 
     lab = sub.add_parser("lab", help="Top-level lab commands")
     lab_sub = lab.add_subparsers(dest="lab_cmd", required=True)
 
     # compute-embeddings
-    p_emb = lab_sub.add_parser("compute-embeddings", help="Compute/load embeddings (Phase A stub).")
-    p_emb.add_argument("--input", type=str, default=None, help="Input CSV/parquet file containing embeddings.")
-    p_emb.add_argument("--output", type=str, default="data/embeddings/embeddings_out.csv")
+    p_emb = lab_sub.add_parser(
+        "compute-embeddings", help="Compute/load embeddings (Phase A stub)."
+    )
+    p_emb.add_argument(
+        "--input",
+        type=str,
+        default=None,
+        help="Input CSV/parquet file containing embeddings.",
+    )
+    p_emb.add_argument(
+        "--output", type=str, default="data/embeddings/embeddings_out.csv"
+    )
     p_emb.set_defaults(func=_cmd_compute_embeddings)
 
     # run-tda
     p_tda = lab_sub.add_parser("run-tda", help="Run TDA/Betti on embeddings.")
-    p_tda.add_argument("--material-id", type=str, default=None, help="ID материала в базе (например, 2dm-3).")
-    p_tda.add_argument("--input", type=str, default=None, dest="material_id", help=argparse.SUPPRESS)
+    p_tda.add_argument(
+        "--material-id",
+        type=str,
+        default=None,
+        help="ID материала в базе (например, 2dm-3).",
+    )
+    p_tda.add_argument(
+        "--input", type=str, default=None, dest="material_id", help=argparse.SUPPRESS
+    )
     p_tda.add_argument("--output", type=str, default="data/tda/tda_out.json")
     p_tda.add_argument("--max-radius", type=float, default=1.0)
     p_tda.add_argument("--max-dimension", type=int, default=2)
@@ -622,6 +762,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Geometry mode used to generate point clouds from z_m (Phase D).",
     )
     p_tda.add_argument(
+        "--geometry-mode",
+        dest="tda_geometry",
+        type=str,
+        default=argparse.SUPPRESS,
+        help="Deprecated alias for --tda-geometry.",
+    )
+    p_tda.add_argument(
         "--tda-num-points",
         type=int,
         default=256,
@@ -630,46 +777,101 @@ def build_parser() -> argparse.ArgumentParser:
     p_tda.set_defaults(func=_cmd_run_tda)
 
     # compute-nems
-    p_nems = lab_sub.add_parser("compute-nems", help="Compute placeholder NEMS from TDA output.")
-    p_nems.add_argument("--input-tda", type=str, default=None, help="TDA JSON output from run-tda.")
+    p_nems = lab_sub.add_parser(
+        "compute-nems", help="Compute placeholder NEMS from TDA output."
+    )
+    p_nems.add_argument(
+        "--input-tda", type=str, default=None, help="TDA JSON output from run-tda."
+    )
     p_nems.add_argument("--output", type=str, default="data/nems/nems_scores.json")
     p_nems.set_defaults(func=_cmd_compute_nems)
 
     # export-json
-    p_exp = lab_sub.add_parser("export-json", help="Export material scores as JSON (Phase A).")
+    p_exp = lab_sub.add_parser(
+        "export-json", help="Export material scores as JSON (Phase A)."
+    )
     p_exp.add_argument("--input-scores", type=str, default=None)
-    p_exp.add_argument("--output", type=str, default="data/exports/material-score.v0.json")
+    p_exp.add_argument(
+        "--output", type=str, default="data/exports/material-score.v0.json"
+    )
     p_exp.set_defaults(func=_cmd_export_json)
 
     # Phase C: load-2d-structures
-    p_load2d = lab_sub.add_parser("load-2d-structures", help="Normalize 2D structure records (Phase C stub).")
-    p_load2d.add_argument("--input", type=str, default=None, help="Input JSON list of 2D structures.")
-    p_load2d.add_argument("--output", type=str, default="data/kpi/structures_normalized.json")
+    p_load2d = lab_sub.add_parser(
+        "load-2d-structures", help="Normalize 2D structure records (Phase C stub)."
+    )
+    p_load2d.add_argument(
+        "--input", type=str, default=None, help="Input JSON list of 2D structures."
+    )
+    p_load2d.add_argument(
+        "--output", type=str, default="data/kpi/structures_normalized.json"
+    )
     p_load2d.set_defaults(func=_cmd_load_2d_structures)
 
     # Phase C: compute-flatness-kpi
-    p_kpi = lab_sub.add_parser("compute-flatness-kpi", help="Compute flatness KPI (Phase C stub).")
-    p_kpi.add_argument("--input", type=str, default=None, help="Input JSON list of normalized structures.")
+    p_kpi = lab_sub.add_parser(
+        "compute-flatness-kpi", help="Compute flatness KPI (Phase C stub)."
+    )
+    p_kpi.add_argument(
+        "--input",
+        type=str,
+        default=None,
+        help="Input JSON list of normalized structures.",
+    )
     p_kpi.add_argument("--output", type=str, default="data/kpi/flatness_kpi.json")
     p_kpi.set_defaults(func=_cmd_compute_flatness_kpi)
 
     # Phase C: export-quantum-bundle
-    p_bundle = lab_sub.add_parser("export-quantum-bundle", help="Export quantum bundle (Phase C stub).")
-    p_bundle.add_argument("--input-tda", type=str, default=None, help="TDA JSON list (materials_lab.tda.v0 items).")
-    p_bundle.add_argument("--input-nems", type=str, default=None, help="NEMS JSON list or export wrapper.")
-    p_bundle.add_argument("--input-kpi", type=str, default=None, help="Flatness KPI JSON list (materials_lab.flatness-kpi.v0 items).")
-    p_bundle.add_argument("--output", type=str, default="data/exports/quantum-bundle.v0.json")
+    p_bundle = lab_sub.add_parser(
+        "export-quantum-bundle", help="Export quantum bundle (Phase C stub)."
+    )
+    p_bundle.add_argument(
+        "--input-tda",
+        type=str,
+        default=None,
+        help="TDA JSON list (materials_lab.tda.v0 items).",
+    )
+    p_bundle.add_argument(
+        "--input-nems", type=str, default=None, help="NEMS JSON list or export wrapper."
+    )
+    p_bundle.add_argument(
+        "--input-kpi",
+        type=str,
+        default=None,
+        help="Flatness KPI JSON list (materials_lab.flatness-kpi.v0 items).",
+    )
+    p_bundle.add_argument(
+        "--output", type=str, default="data/exports/quantum-bundle.v0.json"
+    )
     p_bundle.set_defaults(func=_cmd_export_quantum_bundle)
 
     # Chat with local model (GGUF or LiteRT-LM)
-    p_chat = lab_sub.add_parser("chat", help="Chat with a local model (GGUF via llama-cpp or LiteRT-LM).")
-    p_chat.add_argument("--backend", type=str, default="gguf", choices=["gguf", "litertlm"],
-                        help="Backend engine: 'gguf' uses llama-cpp-python, 'litertlm' uses LiteRT-LM via FastAPI backend.")
-    p_chat.add_argument("--model", type=str, default="gemma3_tda_model_q4_k_m.gguf", help="Path to GGUF model file (used with --backend gguf).")
-    p_chat.add_argument("--prompt", type=str, default=None, help="Prompt for single-turn inference.")
+    p_chat = lab_sub.add_parser(
+        "chat", help="Chat with a local model (GGUF via llama-cpp or LiteRT-LM)."
+    )
+    p_chat.add_argument(
+        "--backend",
+        type=str,
+        default="gguf",
+        choices=["gguf", "litertlm"],
+        help="Backend engine: 'gguf' uses llama-cpp-python, 'litertlm' uses LiteRT-LM via FastAPI backend.",
+    )
+    p_chat.add_argument(
+        "--model",
+        type=str,
+        default="gemma3_tda_model_q4_k_m.gguf",
+        help="Path to GGUF model file (used with --backend gguf).",
+    )
+    p_chat.add_argument(
+        "--prompt", type=str, default=None, help="Prompt for single-turn inference."
+    )
     p_chat.add_argument("--n-tokens", type=int, default=256, help="Max new tokens.")
     p_chat.add_argument("--temp", type=float, default=0.7, help="Temperature.")
-    p_chat.add_argument("--server", action="store_true", help="Run HTTP server with chat UI (GGUF backend only).")
+    p_chat.add_argument(
+        "--server",
+        action="store_true",
+        help="Run HTTP server with chat UI (GGUF backend only).",
+    )
     p_chat.add_argument("--port", type=int, default=8080, help="Server port.")
     p_chat.set_defaults(func=_cmd_chat)
 

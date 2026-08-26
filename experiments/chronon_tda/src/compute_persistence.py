@@ -24,6 +24,7 @@ from unda_kem_materials_lab.tda.betti import compute_betti_profile  # noqa: E402
 @dataclass(frozen=True)
 class TDAConfig:
     """TDA backend configuration for experiments."""
+
     backend: str = "ripser_cpu"
     geometry_mode: str = "simple"  # Use simple for point clouds
     max_radius: float = 2.0
@@ -31,7 +32,9 @@ class TDAConfig:
     n_points: int = 256  # Not used for pre-computed point clouds
 
 
-def compute_persistence(point_cloud: np.ndarray, config: TDAConfig | None = None) -> dict[str, Any]:
+def compute_persistence(
+    point_cloud: np.ndarray, config: TDAConfig | None = None
+) -> dict[str, Any]:
     """
     Compute persistence diagrams for a point cloud using project TDA backend.
 
@@ -63,18 +66,23 @@ def compute_persistence(point_cloud: np.ndarray, config: TDAConfig | None = None
         backend=config.backend,
     )
 
-    # Extract persistence pairs from result
-    # The backend returns persistence pairs in raw format
-    persistence_raw = result.get("persistence_pairs", {})
-
-    # Convert to standard format: dict[dim] -> list[(birth, death)]
+    # The canonical backend returns TdaBackendResult, while older callers may
+    # still provide a mapping. Normalize both forms at this boundary.
     persistence_pairs: dict[int, list[tuple[float, float]]] = {}
-    for dim_str, pairs in persistence_raw.items():
-        dim = int(dim_str)
-        persistence_pairs[dim] = [(float(b), float(d)) for b, d in pairs]
+    if hasattr(result, "persistencePairs"):
+        for pair in result.persistencePairs:
+            dim = int(pair["dim"])
+            persistence_pairs.setdefault(dim, []).append(
+                (float(pair["birth"]), float(pair["death"]))
+            )
+    else:
+        persistence_raw = result.get("persistence_pairs", {})
+        for dim_str, pairs in persistence_raw.items():
+            dim = int(dim_str)
+            persistence_pairs[dim] = [(float(b), float(d)) for b, d in pairs]
 
     # Compute Betti profile
-    betti = compute_betti_profile(persistence_pairs, max_dimension=config.max_dimension)
+    betti = compute_betti_profile(persistence_pairs)
 
     return {
         "persistence_pairs": persistence_pairs,
@@ -103,7 +111,9 @@ def persistence_entropy(pairs: list[tuple[float, float]]) -> float:
     return float(-np.sum(probs * np.log(probs + 1e-12)))
 
 
-def summarize_persistence(pairs: dict[int, list[tuple[float, float]]]) -> dict[str, float]:
+def summarize_persistence(
+    pairs: dict[int, list[tuple[float, float]]],
+) -> dict[str, float]:
     """Compute summary statistics across all dimensions."""
     summary = {}
     for dim, dim_pairs in pairs.items():
