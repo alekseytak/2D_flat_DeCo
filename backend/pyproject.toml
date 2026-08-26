@@ -39,6 +39,9 @@ export = [
     "litert-torch-nightly",
 ]
 
+[tool.setuptools.packages.find]
+include = ["app*"]
+
 [project.scripts]
 kem-chat = "app.main:app"
 
