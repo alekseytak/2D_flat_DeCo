@@ -164,6 +164,19 @@ def _cmd_run_tda(args: argparse.Namespace) -> int:
         )
         return 4
 
+    if result.get("errors"):
+        error = result["errors"]
+        message = (
+            error.get("message", "unknown pipeline error")
+            if isinstance(error, dict)
+            else str(error)
+        )
+        print(
+            f"ERROR: Pipeline failed for material_id={material_id!r}: {message}",
+            file=sys.stderr,
+        )
+        return 4
+
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
