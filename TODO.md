@@ -89,7 +89,7 @@
 - [x] Проверить upstream `Anupam-Bh/ML_2D_flat_band` и зафиксировать provenance
 - [x] Выявить рассинхронизацию старого Phase B contract с текущим pipeline output
 - [x] Запустить canonical graphene `2dm-578` и подтвердить текущий embedding-derived baseline
-- [ ] Синхронизировать документацию current pipeline contract с фактическим JSON output
+- [x] Синхронизировать документацию current pipeline contract с фактическим JSON output
 - [x] Реализовать canonical `AtomicStructure` loader для 2dmatpedia
 - [x] Добавить periodic minimum-image TDA для атомных координат без изменения embedding baseline
 - [x] Добавить regression-тесты atomic TDA и проверить CLI-опцию `--atomic-structure`
