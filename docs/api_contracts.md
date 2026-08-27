@@ -92,9 +92,9 @@ Run the full TDA pipeline for one material
 | `geometry_mode` | string | mode actually used |
 | `n_points` | int | |
 | `backend` | string | backend actually used |
-| `tda_features` | dict? / list? | includes Betti profile |
-| `nems` | list? | NEMs output |
-| `flatness_kpi` | list? | flatness KPI metrics |
+| `tda_features` | `TdaFeatureItem[]?` | persistence pairs, Betti profile and stable-hole features |
+| `nems` | `NemsScoreItem[]?` | NEMS output |
+| `flatness_kpi` | `FlatnessKpiItem[]?` | flatness KPI metrics |
 | `quantum_bundle` | dict? | quantum-bundle payload |
 | `errors` | dict? | error details if any |
 
@@ -105,7 +105,11 @@ Run the full TDA pipeline for one material
 ```json
 { "specVersion": "materials_lab.tda.v0", "material_id": "2dm-1",
   "geometry_mode": "montecarlo", "n_points": 256, "backend": "ripser_cpu",
-  "tda_features": {"betti": [0, 1, 0]}, "nems": [], "flatness_kpi": [],
+  "tda_features": [{"specVersion": "materials_lab.tda.v0", "backend": "ripser_cpu",
+    "max_radius": 1.0, "max_dimension": 2, "pointsCount": 256,
+    "betti0": 1, "betti1": 0, "betti2": 0, "persistencePairs": [],
+    "bettiProfile": {}, "stableHoleFeatures": {}, "material_id": "2dm-1"}],
+  "nems": [], "flatness_kpi": [],
   "quantum_bundle": {}, "errors": null }
 ```
 
