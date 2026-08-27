@@ -89,8 +89,9 @@
 - [x] Выявить рассинхронизацию старого Phase B contract с текущим pipeline output
 - [x] Запустить canonical graphene `2dm-578` и подтвердить текущий embedding-derived baseline
 - [ ] Синхронизировать документацию current pipeline contract с фактическим JSON output
-- [ ] Реализовать canonical `AtomicStructure` loader для 2dmatpedia
-- [ ] Добавить periodic minimum-image TDA для атомных координат без изменения embedding baseline
+- [x] Реализовать canonical `AtomicStructure` loader для 2dmatpedia
+- [x] Добавить periodic minimum-image TDA для атомных координат без изменения embedding baseline
+- [x] Добавить regression-тесты atomic TDA и проверить CLI-опцию `--atomic-structure`
 
 См. подробный отчёт: `docs/UPSTREAM_REVIEW_2026-08-27.md`.
 
