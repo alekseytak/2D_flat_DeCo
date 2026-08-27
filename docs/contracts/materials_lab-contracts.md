@@ -1,4 +1,32 @@
-# materials-lab JSON Contracts (Phase B minimal)
+# materials-lab JSON Contracts (current pipeline)
+
+> Обновлено 2026-08-27. Ниже описаны фактические payloads текущего CLI и
+> `run_full_pipeline()`. Старые имена `tda_backend`, `tdaSummary`,
+> `betti_profile` и `betti_features` относятся к историческому Phase B export
+> и не являются полями текущего pipeline envelope.
+
+## 0) `run_full_pipeline()` / `lab run-tda` envelope — `materials_lab.tda.v0`
+
+CLI `lab run-tda` записывает JSON-объект, а не список:
+
+- `specVersion`: string, `materials_lab.tda.v0`
+- `material_id`: string
+- `geometry_mode`: string (`simple`, `montecarlo` или `ulam`)
+- `n_points`: integer
+- `backend`: string (`ripser_cpu`, `ripser_gpu`, `placeholder`)
+- `tda_features`: list of TDA result objects (обычно один объект)
+- `nems`: list of NEMS score objects
+- `flatness_kpi`: list of `materials_lab.flatness-kpi.v0` objects
+- `quantum_bundle`: `materials_lab.quantum-bundle.v0` object
+- `errors`: `null` on success, otherwise `{message: string, traceback: string}`
+
+Каждый объект `tda_features` содержит `specVersion`, `backend`,
+`max_radius`, `max_dimension`, `pointsCount`, `betti0`, `betti1`, `betti2`,
+`persistencePairs`, `bettiProfile` и `stableHoleFeatures`, плюс `material_id`.
+
+Для прямого атомного режима (`--atomic-structure`) CLI пишет один TDA object
+с `specVersion: materials_lab.tda.atomic.v0` и `backend: ripser_cpu_atomic`.
+Это отдельный контракт и не меняет embedding-derived baseline.
 
 ## 1) `lab run-tda` Output Contract — `materials_lab.tda.v0`
 
