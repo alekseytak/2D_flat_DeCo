@@ -62,11 +62,12 @@
 ## ❌ Gaps / Missing (open)
 
 ### Contracts & Schemas
-- [ ] Validate `docs/contracts/materials_lab-contracts.md` and `docs/contracts/materials_lab-phase-c-contracts.md`
-      against actual pipeline output
+- [x] Validate `docs/contracts/materials_lab-contracts.md` and `docs/contracts/materials_lab-phase-c-contracts.md`
+      against actual pipeline output (2026-08-27; current envelope documented)
 
 ### Data Pipeline
-- [ ] `tda_6500_pivot.csv` cache lacks runtime cache-key columns (runtime cache contract tested separately)
+- [ ] `tda_6500_pivot.csv` cache lacks runtime cache-key columns (runtime cache contract tested separately;
+      source artifact is absent in this checkout, so migration remains deferred)
 
 ### Desktop Wrapper
 - [ ] Pake targets (mac, windows, linux) not tested on all platforms

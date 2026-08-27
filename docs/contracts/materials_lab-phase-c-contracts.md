@@ -75,7 +75,7 @@ Below example reflects the contract expectation:
 - `metricsStub`: object
   - `coherenceApprox`
   - `topologicalComplexityApprox`
-  - `candidateChronoHotspots` (array of structureId strings)
+  - `candidateChronoHotspots` (integer deterministic hotspot score in the current implementation)
 
 ### Contract note
 - This is an export payload for ATQEC/DeCogerenc ingestion.
