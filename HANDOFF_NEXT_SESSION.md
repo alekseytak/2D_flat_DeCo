@@ -1,8 +1,56 @@
 # Handoff — Next Session
 
 **Project:** 2D_flat_DeCo — KEM/TDA Materials Lab
-**Date:** 2026-08-23
-**Status:** Release-ready
+**Date:** 2026-08-27
+**Status:** Release-ready for the implemented scope
+
+> Этот handoff обновлён после финального acceptance-аудита. Локальный `AGENTS.md`
+> принят как проектная инструкция и подарок автора, но намеренно не изменялся.
+
+---
+
+## Итог текущей работы
+
+- Добавлен validated `AtomicStructure` loader для 2dmatpedia-style JSONL.
+- Добавлен periodic minimum-image distance и direct atomic TDA через ripser.
+- Добавлен CLI режим `lab run-tda --atomic-structure`.
+- Синхронизированы pipeline, Phase C и API contract docs с реальными схемами.
+- Исправлен CLI: error envelope от `run_full_pipeline()` теперь даёт `rc=4` и не создаёт output.
+- Добавлены regression-тесты atomic TDA.
+
+## Ошибки и решения
+
+| Ошибка | Решение |
+|---|---|
+| Старая API-документация описывала `tda_features` как dict/list без точного типа | Приведена к `TdaFeatureItem[]`, `NemsScoreItem[]`, `FlatnessKpiItem[]` и реальному примеру |
+| Phase C docs называли `candidateChronoHotspots` массивом | Исправлено на текущий integer score |
+| CLI писал успешный JSON при `errors` внутри pipeline envelope | Добавлена явная проверка `result["errors"]`, `rc=4`, файл не пишется |
+| Pre-commit сначала не проходил из-за недоступного `ruff` в shell | Исправлен формат вручную; финальный pre-commit прошёл |
+| `git index.lock` временно блокировал commit | Lock исчез, commit повторён успешно |
+| `tda_6500_pivot.csv` отсутствует в checkout | Migration не выдумывалась, gap оставлен deferred |
+
+## Проверки
+
+- Полный suite: **132 passed, 1 skipped, 1 xfailed**.
+- HTTP integration + schemas: **25 passed**.
+- Pipeline CLI acceptance: `pipeline_acceptance=ok`.
+- Atomic CLI acceptance: `atomic_acceptance=ok`, `materials_lab.tda.atomic.v0`, `ripser_cpu_atomic`.
+- Malformed atomic JSON: `rc=4`.
+- Missing material: `rc=4`, output отсутствует.
+- Последние commits: `86a986b`, `6495a3c`, `7a7531f`, `8526389`.
+
+## Остаточные ограничения
+
+- LiteRT-LM: нужен cloud GPU для настоящего `.litertlm`; macOS wheel отсутствует.
+- Pake Windows/Linux не проверяется на текущей машине.
+- Cache migration ждёт отсутствующий `tda_6500_pivot.csv`.
+- `AGENTS.md` untracked и не относится к коду текущей работы, не включать автоматически в commit.
+
+---
+
+## Следующий шаг
+
+Если проект финализируется, ничего обязательного не осталось в реализованном scope. Следующие работы только внешние или отдельные P1/P2: Python 3.12 environment, real LiteRT model, Pake cross-platform, cache migration, latency benchmark.
 
 ---
 
