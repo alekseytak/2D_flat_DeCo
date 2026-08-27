@@ -84,6 +84,16 @@
 
 ## 📋 Next Steps (Priority Order)
 
+### 2026-08-27 — Upstream review and direct atomic topology
+- [x] Проверить upstream `Anupam-Bh/ML_2D_flat_band` и зафиксировать provenance
+- [x] Выявить рассинхронизацию старого Phase B contract с текущим pipeline output
+- [x] Запустить canonical graphene `2dm-578` и подтвердить текущий embedding-derived baseline
+- [ ] Синхронизировать документацию current pipeline contract с фактическим JSON output
+- [ ] Реализовать canonical `AtomicStructure` loader для 2dmatpedia
+- [ ] Добавить periodic minimum-image TDA для атомных координат без изменения embedding baseline
+
+См. подробный отчёт: `docs/UPSTREAM_REVIEW_2026-08-27.md`.
+
 ### P1 — High
 1. Generate versioned API contract docs from `app/schemas.py`.
 2. Validate Phase B/C contract markdown against real `run_full_pipeline()` output.

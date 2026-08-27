@@ -1,13 +1,15 @@
 from __future__ import annotations
 
-import logging
 import csv
 import json
+import logging
 import os
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from typing import Any, Literal
 
 import numpy as np
+
+from unda_kem_materials_lab.structures import AtomicStructure
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +38,7 @@ def _resolve_backend(backend: str) -> str:
     if backend == "ripser_gpu":
         try:
             import cupy  # noqa: F401
+
             return "ripser_gpu"
         except ImportError:
             logger.warning(
@@ -59,12 +62,9 @@ class TdaBackendResult:
     betti0: int
     betti1: int
     betti2: int
-    persistencePairs: List[Dict[str, Any]]
-    bettiProfile: Dict[int, List[int]]
-    stableHoleFeatures: Dict[str, float]
-
-
-
+    persistencePairs: list[dict[str, Any]]
+    bettiProfile: dict[int, list[int]]
+    stableHoleFeatures: dict[str, float]
 
 
 _CACHE_FIELDNAMES = [
@@ -80,7 +80,7 @@ _CACHE_FIELDNAMES = [
 ]
 
 
-def _read_cache_rows(cache_path: str) -> List[Dict[str, str]]:
+def _read_cache_rows(cache_path: str) -> list[dict[str, str]]:
     if not os.path.exists(cache_path):
         return []
     try:
@@ -91,7 +91,7 @@ def _read_cache_rows(cache_path: str) -> List[Dict[str, str]]:
         return []
 
 
-def _write_cache_rows(cache_path: str, rows: List[Dict[str, str]]) -> None:
+def _write_cache_rows(cache_path: str, rows: list[dict[str, str]]) -> None:
     dir_name = os.path.dirname(cache_path)
     if dir_name:
         os.makedirs(dir_name, exist_ok=True)
@@ -104,11 +104,11 @@ def _write_cache_rows(cache_path: str, rows: List[Dict[str, str]]) -> None:
 
 def _find_cache_entry(
     cache_path: str,
-    material_id: Optional[str],
+    material_id: str | None,
     geometry_mode: str,
     n_points: int,
     backend: str,
-) -> Optional[Dict[str, str]]:
+) -> dict[str, str] | None:
     rows = _read_cache_rows(cache_path)
     mid = material_id if material_id is not None else ""
     for row in rows:
@@ -124,7 +124,7 @@ def _find_cache_entry(
 
 def _append_cache_entry(
     cache_path: str,
-    material_id: Optional[str],
+    material_id: str | None,
     geometry_mode: str,
     n_points: int,
     backend: str,
@@ -149,10 +149,10 @@ def _append_cache_entry(
 
 
 def invalidate_cache(
-    material_id: Optional[str] = None,
-    geometry_mode: Optional[str] = None,
-    n_points: Optional[int] = None,
-    backend: Optional[str] = None,
+    material_id: str | None = None,
+    geometry_mode: str | None = None,
+    n_points: int | None = None,
+    backend: str | None = None,
 ) -> None:
     """Remove cache entries matching the given filters.
 
@@ -169,7 +169,7 @@ def invalidate_cache(
     """
     cache_path = TDA_PIVOT_CACHE_PATH
     rows = _read_cache_rows(cache_path)
-    filtered: List[Dict[str, str]] = []
+    filtered: list[dict[str, str]] = []
     for row in rows:
         match = True
         if material_id is not None and row.get("material_id", "") != material_id:
@@ -188,15 +188,15 @@ def invalidate_cache(
 
 def run_tda_backend(
     *,
-    points: Optional[np.ndarray] = None,
-    z_m: Optional[np.ndarray] = None,
+    points: np.ndarray | None = None,
+    z_m: np.ndarray | None = None,
     max_radius: float,
     max_dimension: int,
     backend: TdaBackendName = "placeholder",
     geometry_mode: Literal["simple", "montecarlo", "ulam"] = "simple",
     num_points: int = 64,
-    random_seed: Optional[int] = None,
-    material_id: Optional[str] = None,
+    random_seed: int | None = None,
+    material_id: str | None = None,
     cache_path: str = TDA_PIVOT_CACHE_PATH,
     cache_lookup: bool = False,
 ) -> TdaBackendResult:
@@ -288,14 +288,14 @@ def run_tda_backend(
         )
         # Convert PersistenceDiagram objects to raw (birth, death) pairs
         # so compute_betti_profile works with both placeholder and ripser output.
-        raw_pairs: Dict[int, List[Tuple[float, float]]] = {
+        raw_pairs: dict[int, list[tuple[float, float]]] = {
             int(k): [(float(b), float(d)) for b, d in diag.intervals]
             for k, diag in diagrams.items()
         }
         betti = compute_betti_profile(raw_pairs)
         features = extract_stable_hole_features(betti)
 
-        persistencePairs: List[Dict[str, Any]] = []
+        persistencePairs: list[dict[str, Any]] = []
         for k, diag in diagrams.items():
             for birth, death in diag.intervals:
                 persistencePairs.append(
@@ -339,8 +339,8 @@ def run_tda_backend(
         thresh = float(max_radius)
         dgms = ripser(pts, maxdim=int(max_dimension), thresh=thresh)["dgms"]
 
-        persistencePairs: List[Dict[str, Any]] = []
-        pairs_by_dim: Dict[int, List[Tuple[float, float]]] = {}
+        persistencePairs: list[dict[str, Any]] = []
+        pairs_by_dim: dict[int, list[tuple[float, float]]] = {}
 
         for dim, dgm in enumerate(dgms):
             arr = (
@@ -348,7 +348,7 @@ def run_tda_backend(
                 if dgm is not None
                 else np.zeros((0, 2), dtype=float)
             )
-            pairs: List[Tuple[float, float]] = []
+            pairs: list[tuple[float, float]] = []
             for birth, death in arr:
                 birth_f = float(birth)
                 death_f = float(death) if np.isfinite(death) else float(max_radius)
@@ -393,3 +393,59 @@ def run_tda_backend(
         return result
 
     raise ValueError(f"Unknown tda backend: {backend}")
+
+
+def run_atomic_tda_backend(
+    structure: AtomicStructure,
+    *,
+    max_radius: float = 5.0,
+    max_dimension: int = 2,
+) -> TdaBackendResult:
+    """Run ripser on a periodic atomic distance matrix.
+
+    This is deliberately separate from ``run_tda_backend``: the existing
+    embedding-derived baseline remains unchanged and reproducible.
+    """
+    from unda_kem_materials_lab.structures import periodic_distance_matrix
+
+    try:
+        from ripser import ripser  # type: ignore
+    except Exception as exc:
+        raise RuntimeError("Direct atomic TDA requires the ripser package") from exc
+    distances = periodic_distance_matrix(structure)
+    dgms = ripser(
+        distances,
+        distance_matrix=True,
+        maxdim=int(max_dimension),
+        thresh=float(max_radius),
+    )["dgms"]
+    pairs: list[dict[str, Any]] = []
+    by_dim: dict[int, list[tuple[float, float]]] = {}
+    for dim, dgm in enumerate(dgms):
+        by_dim[dim] = []
+        for birth, death in np.asarray(dgm, dtype=float):
+            b, d = (
+                float(birth),
+                float(death) if np.isfinite(death) else float(max_radius),
+            )
+            by_dim[dim].append((b, d))
+            pairs.append({"dim": dim, "birth": b, "death": d})
+    from unda_kem_materials_lab.tda.betti import (
+        compute_betti_profile,
+        extract_stable_hole_features,
+    )
+
+    betti = compute_betti_profile(by_dim)
+    return TdaBackendResult(
+        specVersion="materials_lab.tda.atomic.v0",
+        backend="ripser_cpu_atomic",
+        max_radius=float(max_radius),
+        max_dimension=int(max_dimension),
+        pointsCount=structure.n_sites,
+        betti0=int(betti.get(0, [0])[-1]),
+        betti1=int(betti.get(1, [0])[-1]),
+        betti2=int(betti.get(2, [0])[-1]),
+        persistencePairs=pairs,
+        bettiProfile={int(k): list(map(int, v)) for k, v in betti.items()},
+        stableHoleFeatures=extract_stable_hole_features(betti),
+    )
