@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import subprocess
 import os
@@ -20,6 +21,8 @@ from unda_kem_materials_lab.phase_c.flatness_kpi import (
 )
 from unda_kem_materials_lab.phase_c.quantum_bundle_export import export_quantum_bundle
 from unda_kem_materials_lab.pipeline import run_full_pipeline
+from unda_kem_materials_lab.structures import load_atomic_structure_jsonl
+from unda_kem_materials_lab.tda.backend import run_atomic_tda_backend
 
 
 def _cmd_compute_embeddings(args: argparse.Namespace) -> int:
@@ -98,6 +101,34 @@ def _cmd_run_tda(args: argparse.Namespace) -> int:
     backend = getattr(args, "tda_backend", "ripser_cpu")
     max_radius = float(args.max_radius)
     max_dimension = int(args.max_dimension)
+
+    if getattr(args, "atomic_structure", None):
+        if material_id is None or output_path is None:
+            print(
+                "ERROR: atomic TDA requires --material-id and --output.",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            structure = load_atomic_structure_jsonl(args.atomic_structure, material_id)
+            result = run_atomic_tda_backend(
+                structure, max_radius=max_radius, max_dimension=max_dimension
+            )
+        except Exception as e:
+            print(
+                f"ERROR: Atomic TDA failed for material_id={material_id!r}: {e}",
+                file=sys.stderr,
+            )
+            return 4
+        payload = dataclasses.asdict(result)
+        payload["material_id"] = material_id
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(f"Atomic TDA results written to: {out}")
+        return 0
 
     if "--input" in sys.argv and material_id is not None:
         print(
@@ -773,6 +804,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=256,
         help="Number of points in generated point cloud (Phase D).",
+    )
+    p_tda.add_argument(
+        "--atomic-structure",
+        type=str,
+        default=None,
+        help="JSONL dataset with periodic atomic structures for direct atomic TDA.",
     )
     p_tda.set_defaults(func=_cmd_run_tda)
 
